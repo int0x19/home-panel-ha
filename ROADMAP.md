@@ -40,9 +40,11 @@ is published and the working HA serves all four matching frontend assets.
 The operator confirmed the binary sensor draft passed both validations
 in the installed editor, including the actual ESP32. The read-only status
 check found Active 78 loaded, Backup 77, unchanged record digests and flash
-counters, and no candidate. Next, separately authorize one card's deployment
-and verify its live state on the physical panel. No firmware update is needed
-for this check.
+counters, and no candidate. A later operator-triggered Apply confirmed
+Active 79 with exact former Active 78 as Backup. The only edited room content
+was one Kitchen binary sensor card; the runtime received its state via HA.
+Visual acceptance of that card on the physical screen remains next. No
+firmware update was needed.
 
 ## Candidate Maintenance (2026-11-18)
 
