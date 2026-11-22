@@ -27,8 +27,7 @@ admin catalog lists only `binary_sensor.*` in this scope; existing numeric
 sensor and action scopes are unchanged. The shared draft editor validates
 geometry, identity and binding budgets. No new firmware or device action is
 needed. The running panel has accepted one real binary-sensor draft through
-direct Validate, without writing or applying it. Next update installed HA
-and check the same flow from the editor.
+direct Validate, without writing or applying it.
 
 The installed 0.1.3 editor exposed a scroll reset during HA state updates
 and stale assets in Firefox. The 0.1.4 fix skips renders for state-only
@@ -36,8 +35,11 @@ updates and fingerprints the complete frontend asset graph. Chromium and
 Firefox ESR checks pass. On the isolated HA lab, pairing and scrolling
 worked; a binary sensor draft passed both validations with the read-only
 panel simulator. Active revision 31 stayed loaded and no candidate was
-created. Next install the published 0.1.4 bundle on the working HA and
-repeat the Validate-only check against the actual panel, without Send or Apply.
+created. [HA 0.1.4](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.4)
+is published and the working HA serves all four matching frontend assets.
+The physical panel reports Active 78 loaded, Backup 77 and no candidate.
+Next confirm the Validate-only check from the installed editor against
+the actual panel, without Send or Apply.
 
 ## Candidate Maintenance (2026-11-18)
 
