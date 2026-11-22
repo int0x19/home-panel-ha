@@ -37,9 +37,12 @@ worked; a binary sensor draft passed both validations with the read-only
 panel simulator. Active revision 31 stayed loaded and no candidate was
 created. [HA 0.1.4](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.4)
 is published and the working HA serves all four matching frontend assets.
-The physical panel reports Active 78 loaded, Backup 77 and no candidate.
-Next confirm the Validate-only check from the installed editor against
-the actual panel, without Send or Apply.
+The operator confirmed the binary sensor draft passed both validations
+in the installed editor, including the actual ESP32. The read-only status
+check found Active 78 loaded, Backup 77, unchanged record digests and flash
+counters, and no candidate. Next, separately authorize one card's deployment
+and verify its live state on the physical panel. No firmware update is needed
+for this check.
 
 ## Candidate Maintenance (2026-11-18)
 
