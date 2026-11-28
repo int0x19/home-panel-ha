@@ -91,6 +91,36 @@ async def test_save_read_restart_exact_original_and_no_device_io(hass, draft_ent
     assert len(panel.calls) == before
 
 
+async def test_read_only_light_checkpoint_and_model_check_do_not_claim_device_support(
+    hass, draft_entry, draft_payload, draft_ws, panel,
+):
+    doc = json.loads(draft_payload["document"])
+    room = next(room for room in doc["rooms"] if room.get("kind") != "actions")
+    widget = {"id": "corner_light", "type": "light", "settings": {"entity": "light.bedroom_corner_light",
+        "name": "Corner Light", "light_type": "rgb_color_temp", "min_color_temperature": 2000,
+        "max_color_temperature": 7042}}
+    room["widgets"].append(widget)
+    doc["requires"] = sorted({*doc["requires"], "widget.light"})
+    draft_payload["document"] = json.dumps(doc)
+    before = list(panel.calls)
+    initial = (await command(draft_ws, draft_entry, "get"))["result"]
+    saved = await command(draft_ws, draft_entry, "save", expected_revision=initial["revision"], **draft_payload)
+    assert saved["success"], saved
+    assert not saved["result"]["deployment_ready"]
+    restarted = DraftRepository(hass, draft_entry.entry_id, DEVICE_ID)
+    record = (await restarted.get())["record"]
+    assert json.loads(record["document"]) == doc
+    assert record["original"] == draft_payload["original"]
+    assert "light" not in record["capabilities"]["widget_types"]
+    assert "widget.light" not in record["capabilities"]["features"]
+    await draft_ws.send_json_auto_id({"type": PREFIX + "model_check", "entry_id": draft_entry.entry_id,
+                                      "document": record["document"]})
+    checked = (await draft_ws.receive_json())["result"]
+    assert checked["valid"] and checked["input_sha256"] == record["sha256"]
+    assert not checked["device_checked"] and not checked["deployment_ready"]
+    assert panel.calls == before
+
+
 async def test_two_editors_and_delete_tombstone_reject_stale_tokens(hass, draft_entry, draft_payload, draft_ws):
     empty = (await command(draft_ws, draft_entry, "get"))["result"]
     saved = (await command(draft_ws, draft_entry, "save", expected_revision=empty["revision"], **draft_payload))["result"]

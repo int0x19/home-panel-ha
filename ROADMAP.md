@@ -77,10 +77,12 @@ checks and was installed with Active 79, Backup 78 and 94 subscriptions
 unchanged. The remotely woken panel showed 1% and green RGB before and
 after a diagnostic client reconnect. The coordinated HA reconnect also
 cleared the light while offline and restored 1% and green RGB in the same
-boot, alongside eight live readings. Next validate one known read-only
-light through the existing HA draft and flash validator on the host.
-The editor and ESP32 do not accept public runtime light placement. Expose a
-light picker only after a device advertises support.
+boot, alongside eight live readings. The existing HA draft WebSocket and
+local Store now have regression coverage for a known read-only light. The
+exact saved document passes the panel's bounded host prototype with no flash
+writes. Neither HA nor the deployed device advertises runtime light placement;
+production Validate/Save stay strict. Next verify flash record revalidation
+and boot recovery before exposing a capability-gated light picker.
 
 ## Candidate Maintenance (2026-11-18)
 
