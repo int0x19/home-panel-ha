@@ -52,9 +52,10 @@ The full working YAML round trip passes on the host, but the installed
 panel still advertises only action, numeric and binary status cards.
 The draft exceeds the widget and logical binding limits and includes
 compiled-only controls, views and attention. Do not offer it as a
-replacement for Active 79. The next family is a Linux-only read-only
-light slice in the firmware repository; expose a light picker here only
-after the device actually advertises support.
+replacement for Active 79. The Linux-only pilot in the firmware repository
+now shows light power/availability through the shared tile without commands.
+The HA editor and ESP32 still do not accept runtime light placement. Expose
+a light picker here only after the device actually advertises support.
 
 ## Candidate Maintenance (2026-11-18)
 
