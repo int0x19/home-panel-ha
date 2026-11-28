@@ -73,7 +73,9 @@ and Backup and the same subscriptions. On the live panel both the ordinary
 tile and preview showed 1% and green RGB. Color recovered after a diagnostic
 client reconnect, but brightness did not. The firmware source now requests
 brightness with bounded retries through the existing import. It passed host
-checks but is not deployed; an actual HA provider reconnect is still untested.
+checks and was installed with Active 79, Backup 78 and 94 subscriptions
+unchanged. Powered readback on this build awaits a physical screen wake;
+an actual HA provider reconnect is still untested.
 The editor and ESP32 do not accept public runtime light placement. Expose a
 light picker only after a device advertises support.
 
