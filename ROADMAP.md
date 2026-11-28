@@ -54,10 +54,12 @@ The draft exceeds the widget and logical binding limits and includes
 compiled-only controls, views and attention. Do not offer it as a
 replacement for Active 79. The Linux-only pilot in the firmware repository
 now shows light power/availability, confirmed brightness and Kelvin/RGB
-color through the shared tile without commands. The Linux cache measurement
-does not establish device subscription or memory budgets. The editor and
-ESP32 still do not accept runtime light placement. Expose a light picker
-here only after the device actually advertises support.
+color through the shared tile without commands. The working YAML needs 18 light
+state/attribute subscriptions alone, so start the next pilot with one existing
+generated import rather than a second subscription set. An archived ELF gives
+record sizes, not live heap/stack margins. The editor and ESP32 still do not
+accept runtime light placement. Expose a light picker here only after the
+device actually advertises support.
 
 ## Candidate Maintenance (2026-11-18)
 
