@@ -67,10 +67,12 @@ OTA installed it with the same Active/Backup and subscription count.
 After a physical wake, the generated tile was captured showing its off state
 before and after a diagnostic client reconnect. The operator confirmed that
 its state updates when the light is switched elsewhere. The next firmware
-code preserves regular controls and exposes a separate read-only observer;
-it has not been built or installed. A powered color and actual HA provider
-reconnect are unverified. The editor and ESP32 do not accept runtime light
-placement. Expose a light picker only after a device advertises support.
+code preserves regular controls. A Linux-only JSON preview now renders
+one approved source through the existing read-only light tile; it has
+not been built or installed for ESP32. A powered color and actual HA
+provider reconnect are unverified. The editor and ESP32 do not accept
+runtime light placement. Expose a light picker only after a device
+advertises support.
 
 ## Candidate Maintenance (2026-11-18)
 
