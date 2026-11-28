@@ -53,9 +53,11 @@ panel still advertises only action, numeric and binary status cards.
 The draft exceeds the widget and logical binding limits and includes
 compiled-only controls, views and attention. Do not offer it as a
 replacement for Active 79. The Linux-only pilot in the firmware repository
-now shows light power/availability through the shared tile without commands.
-The HA editor and ESP32 still do not accept runtime light placement. Expose
-a light picker here only after the device actually advertises support.
+now shows light power/availability, confirmed brightness and Kelvin/RGB
+color through the shared tile without commands. The Linux cache measurement
+does not establish device subscription or memory budgets. The editor and
+ESP32 still do not accept runtime light placement. Expose a light picker
+here only after the device actually advertises support.
 
 ## Candidate Maintenance (2026-11-18)
 
