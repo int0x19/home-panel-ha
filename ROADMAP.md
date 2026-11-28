@@ -80,9 +80,12 @@ cleared the light while offline and restored 1% and green RGB in the same
 boot, alongside eight live readings. The existing HA draft WebSocket and
 local Store now have regression coverage for a known read-only light. The
 exact saved document passes the panel's bounded host prototype with no flash
-writes. Neither HA nor the deployed device advertises runtime light placement;
-production Validate/Save stay strict. Next verify flash record revalidation
-and boot recovery before exposing a capability-gated light picker.
+writes. The opt-in Linux flash fixture now checks exact record round trips,
+unconfirmed trial rollback, confirmation and read-only recovery when the
+profile no longer matches. Neither HA nor the deployed device advertises
+runtime light placement; production Validate/Save stay strict. Next render
+the stored light model on the primary LVGL screen on the host before
+exposing a capability-gated light picker.
 
 ## Candidate Maintenance (2026-11-18)
 
