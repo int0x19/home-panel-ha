@@ -48,6 +48,14 @@ card with the matching `off` value. The original screen was restored and no
 reset or flash change was observed over the 20-second follow-up. A live binary
 state transition was not exercised. No firmware update was needed.
 
+The full working YAML round trip passes on the host, but the installed
+panel still advertises only action, numeric and binary status cards.
+The draft exceeds the widget and logical binding limits and includes
+compiled-only controls, views and attention. Do not offer it as a
+replacement for Active 79. The next family is a Linux-only read-only
+light slice in the firmware repository; expose a light picker here only
+after the device actually advertises support.
+
 ## Candidate Maintenance (2026-11-18)
 
 Import **Candidate** and choose **Remove candidate** to clear the staged slot.
