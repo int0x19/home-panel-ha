@@ -75,8 +75,10 @@ client reconnect, but brightness did not. The firmware source now requests
 brightness with bounded retries through the existing import. It passed host
 checks and was installed with Active 79, Backup 78 and 94 subscriptions
 unchanged. The remotely woken panel showed 1% and green RGB before and
-after a diagnostic client reconnect. An actual HA provider reconnect is
-still untested.
+after a diagnostic client reconnect. The coordinated HA reconnect also
+cleared the light while offline and restored 1% and green RGB in the same
+boot, alongside eight live readings. Next validate one known read-only
+light through the existing HA draft and flash validator on the host.
 The editor and ESP32 do not accept public runtime light placement. Expose a
 light picker only after a device advertises support.
 
