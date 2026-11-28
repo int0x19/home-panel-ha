@@ -62,11 +62,12 @@ test shows that mode and color arrive separately and a one-shot request can
 recover an unchanged color without another listener. The firmware repository
 now tests bounded recovery through the generated import callbacks and shared
 LVGL tile on Linux. An opt-in ESPHome draft replaces one generated light
-tile with a read-only version without adding subscriptions. The ESP32 image
-was built and checked offline but has not been uploaded. Live memory and
-reconnect acceptance remain pending. The editor and ESP32 still do not
-accept runtime light placement. Expose a light picker here only after the
-device actually advertises support.
+tile with a read-only version without adding subscriptions. An authorized
+OTA installed it with the same Active/Backup and subscription count.
+The screen's idle guard blocked the visual test; the generated tile and
+HA reconnect still need acceptance. The editor and ESP32 do not accept
+runtime light placement. Expose a light picker here only after the device
+actually advertises support.
 
 ## Candidate Maintenance (2026-11-18)
 
