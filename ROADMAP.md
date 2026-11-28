@@ -59,10 +59,11 @@ state/attribute subscriptions alone. A host prototype now feeds a read-only
 LVGL tile from the five existing imports for one light, without new
 subscriptions or changes to the production generator. An isolated HA 2026.11
 test shows that mode and color arrive separately and a one-shot request can
-recover an unchanged color without another listener. Bounded recovery still
-needs a host end-to-end test and ESP32 memory checks. The editor and ESP32
-still do not accept runtime light placement. Expose a light picker here only
-after the device actually advertises support.
+recover an unchanged color without another listener. The firmware repository
+now tests bounded recovery through the generated import callbacks and shared
+LVGL tile on Linux. An opt-in device draft and ESP32 memory checks are still
+pending. The editor and ESP32 do not accept runtime light placement. Expose a
+light picker here only after the device actually advertises support.
 
 ## Candidate Maintenance (2026-11-18)
 
