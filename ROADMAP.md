@@ -43,8 +43,10 @@ check found Active 78 loaded, Backup 77, unchanged record digests and flash
 counters, and no candidate. A later operator-triggered Apply confirmed
 Active 79 with exact former Active 78 as Backup. The only edited room content
 was one Kitchen binary sensor card; the runtime received its state via HA.
-Visual acceptance of that card on the physical screen remains next. No
-firmware update was needed.
+After a power supply replacement, the full ESP32 screen capture showed that
+card with the matching `off` value. The original screen was restored and no
+reset or flash change was observed over the 20-second follow-up. A live binary
+state transition was not exercised. No firmware update was needed.
 
 ## Candidate Maintenance (2026-11-18)
 
