@@ -69,10 +69,13 @@ before and after a diagnostic client reconnect. The operator confirmed that
 its state updates when the light is switched elsewhere. The next firmware
 code preserves regular controls. A separate one-light JSON preview is
 now installed and verified opening/closing on ESP32, with exact Active
-and Backup and the same subscriptions. It is not a public widget type;
-powered color and actual HA provider reconnect are unverified. The editor
-and ESP32 do not accept runtime light placement. Expose a light picker
-only after a device advertises support.
+and Backup and the same subscriptions. On the live panel both the ordinary
+tile and preview showed 1% and green RGB. Color recovered after a diagnostic
+client reconnect, but brightness did not. The firmware source now requests
+brightness with bounded retries through the existing import. It passed host
+checks but is not deployed; an actual HA provider reconnect is still untested.
+The editor and ESP32 do not accept public runtime light placement. Expose a
+light picker only after a device advertises support.
 
 ## Candidate Maintenance (2026-11-18)
 
