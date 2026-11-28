@@ -74,8 +74,9 @@ tile and preview showed 1% and green RGB. Color recovered after a diagnostic
 client reconnect, but brightness did not. The firmware source now requests
 brightness with bounded retries through the existing import. It passed host
 checks and was installed with Active 79, Backup 78 and 94 subscriptions
-unchanged. Powered readback on this build awaits a physical screen wake;
-an actual HA provider reconnect is still untested.
+unchanged. The remotely woken panel showed 1% and green RGB before and
+after a diagnostic client reconnect. An actual HA provider reconnect is
+still untested.
 The editor and ESP32 do not accept public runtime light placement. Expose a
 light picker only after a device advertises support.
 
