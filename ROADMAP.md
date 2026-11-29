@@ -102,9 +102,12 @@ flow, exact Active import and Validate against the physical panel in an
 isolated HA 2026.11. The write marker and exact one-light model were
 confirmed on the new image; an unconfigured light or different Kelvin
 range remained invalid. Active 80 and Backup 79 are unchanged. There was
-no Send, Apply, working HA upgrade or public release. Next publish the
-tested archive and verify working HA import/check before applying a real
-layout edit. There are no general light picker or controls.
+no Send or Apply. The [0.1.6 release](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.6)
+is now published with the tested ZIPs. Main and tag CI passed; public
+downloads for both layouts matched the tested archives exactly. Next
+verify installed frontend assets, import and Validate in working HA.
+The publication did not upgrade that installation. There are no general
+light picker or controls.
 
 ## Candidate Maintenance (2026-11-18)
 
