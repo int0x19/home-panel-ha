@@ -89,9 +89,12 @@ and confirms the trial after a completed frame and local health checks.
 The explicit ESP32 profile now generates a local allowlisted one-light
 validator and renderer with existing imports. The installed image passed
 Validate for the known light and rejected a different entity/profile, with
-exact Active 79, Backup 78 and 94 subscriptions unchanged. No Save/Apply
-occurred. Before exposing the editor picker, verify guarded activation and
-recovery with the stored light on ESP32.
+exact Active 79, Backup 78 and 94 subscriptions unchanged. The subsequent
+local guarded Apply confirmed Active 80 and retained exact 79 as Backup.
+The stored Bedroom tile showed the live off-state on ESP32. The user kept
+the tile; no hardware rollback or HA deployment was attempted. Next prepare
+the HA draft for the single compiled source behind an explicit capability;
+do not enable light actions or change the public picker yet.
 
 ## Candidate Maintenance (2026-11-18)
 
