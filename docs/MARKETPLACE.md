@@ -14,7 +14,8 @@ add-on, Lovelace card or replacement of the standard ESPHome integration.
 
 ## Prepared Locally
 
-- One component: `custom_components/home_panel`, version `0.1.0`.
+- One component: `custom_components/home_panel`; the release version is in
+  its `manifest.json`.
 - Root `hacs.json`: HA >=2026.11.0, release ZIP, no default-branch installation
   offered by legacy HACS. Always choose a published release in Marketplace too.
 - Maintainer `@int0x19`, target documentation/issues URLs and EN/RU translations.
@@ -67,7 +68,7 @@ This preparation does not create GitHub repositories or publish any files.
 Local packaging, using the pinned core wheel:
 
 ```sh
-make release marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.3-py3-none-any.whl
+make release marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
 ```
 
 | Artifact | Destination when unpacking |

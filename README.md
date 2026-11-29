@@ -13,6 +13,10 @@ submodules or handwritten copies of those implementations here.
 
 ## Installation
 
+Version **0.1.6** adds an optional read-only light tile and guarded
+configuration delivery when the panel declares the exact compiled light.
+See the [0.1.6 release notes](docs/releases/0.1.6.md).
+
 Version **0.1.4** keeps the editor stable during background state updates
 and prevents browsers from reusing older editor files after an upgrade.
 See the [0.1.4 release notes](docs/releases/0.1.4.md).
@@ -34,7 +38,7 @@ this compatibility fix. Upgrade/restart HA, then retry the panel setup.
 
 Requires **Home Assistant 2026.11.0 or newer**. Marketplace installs the ZIP
 attached to a [published release](https://github.com/int0x19/home-panel-ha/releases),
-not a source branch. Select the published version **0.1.4**, not `main`
+not a source branch. Select the published version **0.1.6**, not `main`
 or a commit hash.
 See the [publication and installation checklist](docs/MARKETPLACE.md).
 
@@ -50,7 +54,7 @@ not a Home Assistant access token. Standard ESPHome integration remains in use.
 ### Manual Installation
 
 To rebuild a published archive, check out its tag and use the Core wheel
-matching that tag's `core-source.json`. For the local 0.1.6 development
+matching that tag's `core-source.json`. For the 0.1.6
 archive, use a `home_panel_core-0.1.5-py3-none-any.whl` built from its pinned
 source revision.
 
