@@ -83,9 +83,11 @@ exact saved document passes the panel's bounded host prototype with no flash
 writes. The opt-in Linux flash fixture now checks exact record round trips,
 unconfirmed trial rollback, confirmation and read-only recovery when the
 profile no longer matches. Neither HA nor the deployed device advertises
-runtime light placement; production Validate/Save stay strict. Next render
-the stored light model on the primary LVGL screen on the host before
-exposing a capability-gated light picker.
+runtime light placement; production Validate/Save stay strict. The Linux
+primary LVGL screen now renders the stored light from the existing imports
+and confirms the trial after a completed frame and local health checks.
+Next verify an explicit one-light profile on ESP32 before exposing a
+capability-gated light picker.
 
 ## Candidate Maintenance (2026-11-18)
 
