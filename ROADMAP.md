@@ -115,9 +115,12 @@ separately. The panel confirmed Active 81 byte for byte, preserved the
 former Active 80 as Backup, and showed the new label on the Bedroom
 screen. No new build, OTA or light command was required. A firmware host
 probe now binds one RGB/Kelvin source from either of two boot documents
-using existing Native API subscriptions and the same LVGL renderer. The
-installed editor still supports only the declared compiled light. Next
-prove opt-in flash boot/rollback and budgets before widening the picker.
+using existing Native API subscriptions and the same LVGL renderer.
+The opt-in flash prototype now saves and boots a runtime-selected
+light, exercises confirmation and rollback on the host, and caps the
+extra subscriptions at five. The installed editor still supports only
+the declared compiled light. Next measure an isolated ESP32 build before
+considering any broader picker or physical trial.
 
 ## Candidate Maintenance (2026-11-18)
 
