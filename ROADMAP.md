@@ -96,10 +96,15 @@ the tile; no hardware rollback or HA deployment was attempted. Core 0.1.5
 and HA 0.1.6 source offer one read-only light in the draft editor and
 enable Send/Apply only with the panel's additional explicit write marker.
 Host tests cover separate Send and Apply, an unconfirmed flash trial,
-confirmation, and backup staging. No general light picker/controls,
-working HA upgrade or panel OTA was made. Next validate the paired ESP32
-image and HA editor against the actual panel without changing the working
-layout before starting any physical trial.
+confirmation, and backup staging. One subsequent OTA installed the
+matching image on ESP32. The packaged 0.1.6 integration passed its config
+flow, exact Active import and Validate against the physical panel in an
+isolated HA 2026.11. The write marker and exact one-light model were
+confirmed on the new image; an unconfigured light or different Kelvin
+range remained invalid. Active 80 and Backup 79 are unchanged. There was
+no Send, Apply, working HA upgrade or public release. Next publish the
+tested archive and verify working HA import/check before applying a real
+layout edit. There are no general light picker or controls.
 
 ## Candidate Maintenance (2026-11-18)
 
