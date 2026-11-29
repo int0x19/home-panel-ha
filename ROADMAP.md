@@ -104,10 +104,11 @@ confirmed on the new image; an unconfigured light or different Kelvin
 range remained invalid. Active 80 and Backup 79 are unchanged. There was
 no Send or Apply. The [0.1.6 release](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.6)
 is now published with the tested ZIPs. Main and tag CI passed; public
-downloads for both layouts matched the tested archives exactly. Next
-verify installed frontend assets, import and Validate in working HA.
-The publication did not upgrade that installation. There are no general
-light picker or controls.
+downloads for both layouts matched the tested archives exactly. After
+operator upgrade, working HA served all four 0.1.6 frontend assets with
+exact release checksums. Next confirm import and Validate inside that
+installed editor, without Send or Apply. There are no general light
+picker or controls.
 
 ## Candidate Maintenance (2026-11-18)
 
