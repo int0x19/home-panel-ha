@@ -113,8 +113,11 @@ The first working-editor Send staged revision 81 for a light-label rename
 only, without changing Active 80 or Backup 79. The operator applied it
 separately. The panel confirmed Active 81 byte for byte, preserved the
 former Active 80 as Backup, and showed the new label on the Bedroom
-screen. No new build, OTA or light command was required. Next test runtime
-light bindings on the host before adding a broader entity picker.
+screen. No new build, OTA or light command was required. A firmware host
+probe now binds one RGB/Kelvin source from either of two boot documents
+using existing Native API subscriptions and the same LVGL renderer. The
+installed editor still supports only the declared compiled light. Next
+prove opt-in flash boot/rollback and budgets before widening the picker.
 
 ## Candidate Maintenance (2026-11-18)
 
