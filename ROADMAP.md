@@ -86,8 +86,10 @@ profile no longer matches. Neither HA nor the deployed device advertises
 runtime light placement; production Validate/Save stay strict. The Linux
 primary LVGL screen now renders the stored light from the existing imports
 and confirms the trial after a completed frame and local health checks.
-Next verify an explicit one-light profile on ESP32 before exposing a
-capability-gated light picker.
+The explicit ESP32 profile now generates a local allowlisted one-light
+validator and renderer with existing imports. It does not advertise light
+to HA or open the editor picker. Verify the image and its guarded flash
+trial on ESP32 before exposing the capability.
 
 ## Candidate Maintenance (2026-11-18)
 
