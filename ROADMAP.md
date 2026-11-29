@@ -109,8 +109,10 @@ operator upgrade, working HA served all four 0.1.6 frontend assets with
 exact release checksums. The operator confirmed Active import and both
 validation checks in the installed editor. Independent panel readback
 still matched Active 80 and Backup 79, with no candidate or pending trial.
-Next use Send and separate Apply only when a real layout edit is wanted.
-There are no general light picker or controls.
+The first working-editor Send staged revision 81 for a light-label rename
+only. Active 80 and Backup 79 still matched the previous exports, with no
+trial or restart. Next confirm Apply separately and verify the displayed
+revision and exact backup. There are no general light picker or controls.
 
 ## Candidate Maintenance (2026-11-18)
 
