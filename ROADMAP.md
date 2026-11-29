@@ -87,9 +87,11 @@ runtime light placement; production Validate/Save stay strict. The Linux
 primary LVGL screen now renders the stored light from the existing imports
 and confirms the trial after a completed frame and local health checks.
 The explicit ESP32 profile now generates a local allowlisted one-light
-validator and renderer with existing imports. It does not advertise light
-to HA or open the editor picker. Verify the image and its guarded flash
-trial on ESP32 before exposing the capability.
+validator and renderer with existing imports. The installed image passed
+Validate for the known light and rejected a different entity/profile, with
+exact Active 79, Backup 78 and 94 subscriptions unchanged. No Save/Apply
+occurred. Before exposing the editor picker, verify guarded activation and
+recovery with the stored light on ESP32.
 
 ## Candidate Maintenance (2026-11-18)
 
