@@ -1,10 +1,11 @@
-import {DraftError, editDraft, identity, nextRevision, normalizedDraft, actionCapacity, editableAction, editableReading, editableRoom, roomPlan, assertDraftBudget, supportsReading} from './runtime-draft.mjs';
+import {DraftError, editDraft, identity, nextRevision, normalizedDraft, actionCapacity, editableAction, editableReading, editableRoom, roomPlan, assertDraftBudget, supportsReading, readOnlyLight, editableLight} from './runtime-draft.mjs';
 
 const labels = {
   en: {empty:'No local draft', room:'Room', addRoom:'Add room', up:'Move up', down:'Move down', delete:'Delete',
     name:'Name', kind:'Page type', normal:'Room', actions:'Actions', update:'Update draft', cancel:'Cancel',
     widgets:'Widgets', addAction:'Add action', addSensor:'Add sensor', entity:'Entity', destination:'Page', icon:'Icon', interaction:'Activation',
     addStatus:'Add binary sensor', unit:'Unit', deviceClass:'Sensor class', group:'Sensor group', groupName:'Group title', ungrouped:'Standalone', newGroup:'New group',
+    addLight:'Add read-only light', deleteLight:'Delete light tile?',
     sensor_fields:'Unsupported sensor settings', opaque_sensor:'Sensor is read-only', sensor_page:'Sensors need a Room page',
     binding_limit:'Entity binding limit reached', groupError:'Invalid sensor group', pixels:'px',
     tap:'Tap', hold:'Hold', confirm:'Confirmation', enabled:'Enabled', stop:'Stop control', check:'On ESP32', checkHA:'In HA', hostModel:'HA model',
@@ -40,6 +41,7 @@ const labels = {
     name:'Название', kind:'Тип страницы', normal:'Комната', actions:'Действия', update:'Обновить черновик', cancel:'Отмена',
     widgets:'Виджеты', addAction:'Добавить действие', addSensor:'Добавить сенсор', entity:'Сущность', destination:'Страница', icon:'Иконка', interaction:'Активация',
     addStatus:'Добавить бинарный датчик', unit:'Единица измерения', deviceClass:'Класс сенсора', group:'Группа сенсоров', groupName:'Название группы', ungrouped:'Отдельная карточка', newGroup:'Новая группа',
+    addLight:'Добавить светильник (только чтение)', deleteLight:'Удалить плитку светильника?',
     sensor_fields:'Неподдерживаемые настройки сенсора', opaque_sensor:'Сенсор доступен только для чтения', sensor_page:'Сенсорам нужна страница комнаты',
     binding_limit:'Достигнут лимит источников данных', groupError:'Некорректная группа сенсоров', pixels:'пкс',
     tap:'Нажатие', hold:'Удержание', confirm:'Подтверждение', enabled:'Включено', stop:'Кнопка остановки', check:'На ESP32', checkHA:'В HA', hostModel:'Модель HA',
@@ -136,7 +138,7 @@ class HomePanelDraft extends HTMLElement {
           <label><span data-label="kind"></span><select id="draft-room-kind"><option value="room" data-label="normal"></option><option value="actions" data-label="actions"></option></select></label>
           <div class="draft-toolbar"><button id="draft-update-room" type="submit" data-label="update"></button><button id="draft-cancel-room" type="button" data-label="cancel"></button><span id="draft-room-id" class="muted"></span></div>
         </form>
-        <div class="draft-toolbar"><h2 data-label="widgets"></h2><span id="draft-fit" class="muted"></span><button id="draft-add-action" class="icon" data-tool="addAction"><ha-icon icon="mdi:gesture-tap-button">+</ha-icon></button><button id="draft-add-sensor" class="icon" data-tool="addSensor"><ha-icon icon="mdi:thermometer-plus">+</ha-icon></button><button id="draft-add-status" class="icon" data-tool="addStatus"><ha-icon icon="mdi:circle-half-full">+</ha-icon></button></div>
+        <div class="draft-toolbar"><h2 data-label="widgets"></h2><span id="draft-fit" class="muted"></span><button id="draft-add-action" class="icon" data-tool="addAction"><ha-icon icon="mdi:gesture-tap-button">+</ha-icon></button><button id="draft-add-sensor" class="icon" data-tool="addSensor"><ha-icon icon="mdi:thermometer-plus">+</ha-icon></button><button id="draft-add-status" class="icon" data-tool="addStatus"><ha-icon icon="mdi:circle-half-full">+</ha-icon></button><button id="draft-add-light" class="icon" data-tool="addLight" hidden><ha-icon icon="mdi:lightbulb-plus-outline">+</ha-icon></button></div>
         <div id="draft-widgets"></div>
         <form id="draft-action-form" class="draft-fields" hidden>
           <label><span data-label="name"></span><input id="draft-action-name" required maxlength="256" autocomplete="off"></label>
@@ -157,6 +159,12 @@ class HomePanelDraft extends HTMLElement {
           <label><span data-label="group"></span><select id="draft-sensor-group"></select></label>
           <label id="draft-group-name-field"><span data-label="groupName"></span><input id="draft-group-name" maxlength="256" autocomplete="off"></label>
           <div class="draft-toolbar"><button type="submit" id="draft-update-sensor" class="primary" data-label="update"></button><button type="button" id="draft-cancel-sensor" data-label="cancel"></button></div>
+        </form>
+        <form id="draft-light-form" class="draft-fields" hidden>
+          <label><span data-label="name"></span><input id="draft-light-name" required maxlength="256" autocomplete="off"></label>
+          <label><span data-label="entity"></span><input id="draft-light-entity" readonly></label>
+          <label><span data-label="destination"></span><select id="draft-light-target"></select></label>
+          <div class="draft-toolbar"><button type="submit" id="draft-update-light" class="primary" data-label="update"></button><button type="button" id="draft-cancel-light" data-label="cancel"></button></div>
         </form>
       </section>
       <dialog id="entity-picker" aria-labelledby="entity-picker-title">
@@ -195,6 +203,13 @@ class HomePanelDraft extends HTMLElement {
     this.$('draft-add-action').onclick = () => this._openAction(null);
     this.$('draft-add-sensor').onclick = () => this._openSensor(null);
     this.$('draft-add-status').onclick = () => this._openSensor(null, 'status');
+    this.$('draft-add-light').onclick = () => this._openLight(null);
+    this.$('draft-cancel-light').onclick = () => { if (this._canLeave()) { this._editing = null; this._fields = false; this._render(); } };
+    this.$('draft-light-form').onsubmit = event => {
+      event.preventDefault();
+      this._edit({type:'put_light', room:this._room, previous:this._editing || null, id:identity('light'),
+        target:this.$('draft-light-target').value, name:this.$('draft-light-name').value.trim()});
+    };
     this.$('draft-cancel-sensor').onclick = () => { if (this._canLeave()) { this._editing = null; this._fields = false; this._render(); } };
     this.$('draft-sensor-form').onsubmit = event => {
       event.preventDefault();
@@ -220,7 +235,7 @@ class HomePanelDraft extends HTMLElement {
       if (settings.entity.startsWith('script.') && this.$('draft-stop').checked) settings.allow_stop = true;
       this._edit({type:'put_action', room:this._room, previous:this._editing || null, id:identity('action'), target:this.$('draft-target').value, settings});
     };
-    for (const form of ['draft-room-form', 'draft-action-form', 'draft-sensor-form']) this.$(form).oninput = () => { this._fields = true; this._controls(); };
+    for (const form of ['draft-room-form', 'draft-action-form', 'draft-sensor-form', 'draft-light-form']) this.$(form).oninput = () => { this._fields = true; this._controls(); };
     this.$('draft-entity').onchange = () => {
       const state = this._entityStates?.[this.$('draft-entity').value];
       if (!this.$('draft-action-name').value && state) this.$('draft-action-name').value = state.attributes.friendly_name || state.entity_id;
@@ -383,6 +398,7 @@ class HomePanelDraft extends HTMLElement {
   _canSend() {
     return this._context.canSend && this._sendImport && this._candidateDocument && this._validation?.valid &&
       this._validationFresh && this._validationVersion === this._version && this._context.fresh &&
+      this._draft.requires.every(feature => this._caps.features.includes(feature)) &&
       !this._context.busy && !this._fields && this._editing === null && !this._capsChanged();
   }
   acceptSent(receipt, version) {
@@ -437,7 +453,7 @@ class HomePanelDraft extends HTMLElement {
       this._version++; this._unsaved = true; this._validationFresh = false; this._error = ''; this._fields = false; this._editing = null;
       if (selectLast) this._room = this._draft.rooms.at(-1).id;
       if (!this._draft.rooms.some(r => r.id === this._room)) this._room = this._draft.rooms[0].id;
-      if (['put_action', 'put_sensor', 'put_status'].includes(operation.type)) this._room = operation.target;
+      if (['put_action', 'put_sensor', 'put_status', 'put_light'].includes(operation.type)) this._room = operation.target;
       this._render(); this._notify();
     } catch (error) { this._error = error.code || 'failed'; this._controls(); }
   }
@@ -456,25 +472,28 @@ class HomePanelDraft extends HTMLElement {
     this.$('draft-widgets').replaceChildren(...room.widgets.map((widget, index) => {
       const row = document.createElement('div'); row.className = 'draft-widget'; row.dataset.widgetId = widget.id;
       const edit = document.createElement('button'), name = document.createElement('strong'), entity = document.createElement('small'), glyph = document.createElement('ha-icon');
-      const reading = editableReading(widget, this._caps) && editableRoom(room, this._caps), supported = reading || editableAction(widget, this._caps);
-      const type = reading ? widget.type : 'action';
+      const known = editableRoom(room, this._caps), light = known && editableLight(widget, this._caps);
+      const reading = known && editableReading(widget, this._caps), supported = light || reading || editableAction(widget, this._caps);
+      const type = light || reading ? widget.type : 'action';
       edit.type = 'button'; edit.className = 'draft-widget-main'; edit.disabled = !supported;
-      glyph.setAttribute('icon', 'mdi:' + (type === 'status' ? 'circle-half-full' : reading ?
+      glyph.setAttribute('icon', 'mdi:' + (light ? 'lightbulb-outline' : type === 'status' ? 'circle-half-full' : reading ?
         widget.settings.device_class === 'humidity' ? 'water-percent' : 'thermometer' : supported ? icons[widget.settings.icon] || 'gesture-tap-button' : 'lock-outline'));
       glyph.textContent = supported ? '\u25c7' : '\u2014';
       name.textContent = widget.settings.name; entity.textContent = [widget.settings.entity || widget.type, reading && widget.settings.group &&
         (Object.hasOwn(room.groups, widget.settings.group) && room.groups[widget.settings.group].name || widget.settings.group)].filter(Boolean).join(' \u00b7 ');
-      const text = document.createElement('span'); text.append(name, entity); edit.append(glyph, text); edit.onclick = () => reading ? this._openSensor(widget.id, type) : this._openAction(widget.id);
+      const text = document.createElement('span'); text.append(name, entity); edit.append(glyph, text);
+      edit.onclick = () => light ? this._openLight(widget.id) : reading ? this._openSensor(widget.id, type) : this._openAction(widget.id);
       const tools = document.createElement('div'); tools.className = 'draft-widget-tools';
       for (const [offset, glyph, label] of [[-1, 'arrow-up', 'up'], [1, 'arrow-down', 'down']]) {
         const button = this._button(glyph, label, () => this._edit({type:'move_' + type, room:room.id, id:widget.id, offset}));
         button.dataset.blocked = String(!supported || index + offset < 0 || index + offset >= room.widgets.length); tools.append(button);
       }
-      const remove = this._button('trash-can-outline', 'delete', () => { if (confirm(this.t(reading ? 'deleteSensor' : 'deleteAction'))) this._edit({type:'delete_' + type, room:room.id, id:widget.id}); });
+      const remove = this._button('trash-can-outline', 'delete', () => { if (confirm(this.t(light ? 'deleteLight' : reading ? 'deleteSensor' : 'deleteAction'))) this._edit({type:'delete_' + type, room:room.id, id:widget.id}); });
       remove.dataset.blocked = String(!supported); tools.append(remove); row.append(edit, tools); return row;
     }));
     this.$('draft-action-form').hidden = this._editing === null || this._editingKind !== 'action';
-    this.$('draft-sensor-form').hidden = this._editing === null || this._editingKind === 'action';
+    this.$('draft-sensor-form').hidden = this._editing === null || !['sensor', 'status'].includes(this._editingKind);
+    this.$('draft-light-form').hidden = this._editing === null || this._editingKind !== 'light';
     this._controls();
   }
   _openAction(id) {
@@ -496,6 +515,7 @@ class HomePanelDraft extends HTMLElement {
     this.$('draft-entities').replaceChildren(...Object.entries(this._entityStates || {}).filter(([id]) => /^(script|scene|button|input_button)\./.test(id)).slice(0, 50).map(([id, state]) => new Option(state.attributes.friendly_name || id, id)));
     this.$('draft-action-form').hidden = false;
     this.$('draft-sensor-form').hidden = true;
+    this.$('draft-light-form').hidden = true;
     this._stopField(); this._controls(); this.$('draft-action-name').focus();
   }
   _stopField() {
@@ -518,8 +538,22 @@ class HomePanelDraft extends HTMLElement {
     if (binary) this.$('draft-group-name-field').hidden = true;
     else this._sensorGroups(settings.group || '');
     this.$('draft-sensor-entities').replaceChildren(...Object.entries(this._entityStates || {}).filter(([id]) => id.startsWith(domain + '.')).slice(0, 50).map(([id, state]) => new Option(state.attributes.friendly_name || id, id)));
-    this.$('draft-action-form').hidden = true; this.$('draft-sensor-form').hidden = false;
+    this.$('draft-action-form').hidden = true; this.$('draft-sensor-form').hidden = false; this.$('draft-light-form').hidden = true;
     this._controls(); this.$('draft-sensor-name').focus();
+  }
+  _openLight(id) {
+    if (!this._canLeave() || !this._draft || this._capsChanged()) return;
+    const light = readOnlyLight(this._caps), room = this._draft.rooms.find(r => r.id === this._room);
+    if (!light || !editableRoom(room, this._caps) || room.kind === 'actions') return;
+    const settings = id ? room.widgets.find(w => w.id === id).settings : null;
+    this._editing = id || ''; this._editingKind = 'light'; this._fields = false;
+    this.$('draft-light-name').value = settings?.name || this._entityStates?.[light.entity]?.attributes?.friendly_name || light.entity;
+    this.$('draft-light-entity').value = light.entity;
+    this.$('draft-light-target').replaceChildren(...this._draft.rooms.filter(r => r.kind !== 'actions' && editableRoom(r, this._caps)).map(r => new Option(r.name, r.id)));
+    this.$('draft-light-target').value = room.id;
+    this.$('draft-action-form').hidden = this.$('draft-sensor-form').hidden = true;
+    this.$('draft-light-form').hidden = false;
+    this._controls(); this.$('draft-light-name').focus();
   }
   _sensorGroups(selected) {
     const room = this._draft.rooms.find(r => r.id === this.$('draft-sensor-target').value);
@@ -643,7 +677,7 @@ class HomePanelDraft extends HTMLElement {
     if (!this._draft) return;
     const room = this._draft.rooms.find(r => r.id === this._room), index = this._draft.rooms.indexOf(room);
     const cap = actionCapacity(this._draft);
-    const opaque = !editableRoom(room, this._caps), readings = room.widgets.some(w => w.type === 'sensor' || w.type === 'status');
+    const opaque = !editableRoom(room, this._caps), readings = room.widgets.some(w => ['sensor', 'status', 'light'].includes(w.type));
     const plan = roomPlan(this._draft, room, this._caps);
     this.$('draft-base').textContent = `${this.t('local')} r${this._draft.revision} \u00b7 ${this._base.source} r${this._base.revision}` + (this._restoredGeneration ? ` \u00b7 ${this.t('history')} v${this._restoredGeneration}` : '');
     this.$('draft-fit').textContent = opaque ? this.t('readOnly') : readings ? `${plan.height} / ${plan.available} ${this.t('pixels')}` : `${room.widgets.length} / ${cap} ${this.t('tiles')} \u00b7 ${plan.pages} ${this.t('pages')}`;
@@ -672,13 +706,18 @@ class HomePanelDraft extends HTMLElement {
       this.$('draft-add-' + kind).hidden = kind === 'status' && !supportsReading(kind, this._caps);
       this.$('draft-add-' + kind).disabled ||= opaque || room.kind === 'actions' || !supportsReading(kind, this._caps) || full;
     }
+    const light = readOnlyLight(this._caps), addLight = this.$('draft-add-light');
+    addLight.hidden = !light;
+    addLight.disabled = blocked || this._fields || formOpen || this._capsChanged() || opaque || room.kind === 'actions' ||
+      !light || full || this._draft.rooms.some(r => r.widgets.some(w => w.type === 'light'));
     this.$('draft-update-room').disabled = blocked || !this._fields || formOpen || this._capsChanged(); this.$('draft-cancel-room').disabled = blocked || !this._fields || formOpen;
     this.$('draft-room-name').disabled = blocked || formOpen || this._capsChanged(); this.$('draft-room-kind').disabled = blocked || formOpen || !!opaque || this._capsChanged();
     this.$('draft-room-kind').querySelector('[value="actions"]').disabled = readings || !this._caps.features.includes('action-pages.v1');
     for (const button of root.querySelectorAll('#draft-widgets button')) {
       const widget = room.widgets.find(w => w.id === button.parentElement.dataset.widgetId);
       button.disabled = blocked || this._fields || formOpen || this._capsChanged() || button.dataset.blocked === 'true' ||
-        (button.classList.contains('draft-widget-main') && !editableAction(widget, this._caps) && !(editableReading(widget, this._caps) && !opaque));
+        (button.classList.contains('draft-widget-main') && !editableAction(widget, this._caps) &&
+          !(!opaque && (editableReading(widget, this._caps) || editableLight(widget, this._caps))));
     }
     this.$('draft-check').disabled = blocked || this._fields || formOpen || !this._context.canValidate || this._capsChanged();
     this.$('draft-send').disabled = !this._canSend();
@@ -689,6 +728,7 @@ class HomePanelDraft extends HTMLElement {
     this.$('draft-export').disabled = blocked || this._fields || formOpen;
     this.$('draft-update-action').disabled = blocked || this._capsChanged();
     this.$('draft-update-sensor').disabled = blocked || this._capsChanged();
+    this.$('draft-update-light').disabled = blocked || this._capsChanged();
     this.$('draft-choose-sensor').disabled = blocked || !this._context.storageOnline || this._capsChanged();
     this.$('draft-sensor-group').disabled = blocked || this._capsChanged() || !this._caps.features.includes('sensor-groups.v1');
     this.$('draft-choose-entity').disabled = blocked || !this._context.storageOnline || this._capsChanged();

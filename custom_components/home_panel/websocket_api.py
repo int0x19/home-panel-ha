@@ -48,6 +48,9 @@ def _entry(hass: HomeAssistant, entry_id: str) -> PanelConfigEntry | None:
 def _snapshot(entry: PanelConfigEntry, value: RuntimeSnapshot) -> dict[str, Any]:
     """Allowlist fields: never serialize config entry/client/status objects wholesale."""
     state, caps = value.status, value.capabilities
+    validation = asdict(caps.validation)
+    if validation.get("read_only_light") is None:
+        validation.pop("read_only_light", None)
     return {
         "version": 1,
         "entry_id": entry.entry_id,
@@ -71,7 +74,7 @@ def _snapshot(entry: PanelConfigEntry, value: RuntimeSnapshot) -> dict[str, Any]
             "widget_types": list(caps.widget_types), "room_kinds": list(caps.room_kinds),
             "display": {"width": caps.width, "height": caps.height},
             "limits": dict(caps.limits), "limits_measured_on_device": caps.limits_measured_on_device,
-            "validation": asdict(caps.validation), "preview_compiled": caps.preview_compiled,
+            "validation": validation, "preview_compiled": caps.preview_compiled,
             "assets_inventory_complete": caps.assets_inventory_complete,
         },
         "authority": {"mode": caps.authority, "enforced": False},

@@ -16,7 +16,7 @@ from custom_components.home_panel.websocket_api import PREFIX, _run
 from custom_components.home_panel import coordinator
 from custom_components.home_panel._core import AiohttpTransport
 from candidate_panel import CandidatePanel
-from support import DEVICE_ID, TOKEN
+from support import DEVICE_ID, TOKEN, capability_document, response
 from test_websocket_api import command, connect_ws, entry, ws
 
 
@@ -75,6 +75,38 @@ async def test_unchecked_or_changed_bytes_never_upload(ws, entry, panel):
     result = await command(ws, entry, "send", import_id=token, document=document + " ")
     assert result["error"]["code"] == "candidate_conflict"
     assert not uploads(panel)
+
+
+async def test_read_only_light_capability_allows_validation_but_not_send(ws, entry, panel):
+    profile = {"entity": "light.bedroom_corner_light", "min_color_temperature": 2000,
+               "max_color_temperature": 7042}
+
+    def light_capabilities(_method, suffix, result):
+        if suffix != "capabilities":
+            return result
+        caps = capability_document(panel.state, readings=True)
+        caps["runtime"]["preview_compiled"] = True
+        caps["validation"]["read_only_light"] = profile
+        return response(caps)
+
+    panel.change = light_capabilities
+    imported = (await command(ws, entry, "import", source="active"))["result"]
+    caps = imported["capabilities"]
+    assert caps["validation"]["read_only_light"] == profile
+    assert "widget.light" not in caps["features"] and "light" not in caps["widget_types"]
+    doc = json.loads(imported["document"])
+    doc["revision"] += 1
+    room = next(room for room in doc["rooms"] if room.get("kind") != "actions")
+    room["widgets"].append({"id": "corner_light", "type": "light", "settings": {
+        **profile, "name": "Corner Light", "light_type": "rgb_color_temp"}})
+    doc["requires"] = sorted({*doc["requires"], "widget.light"})
+    token = imported["import_id"]
+    checked = (await command(ws, entry, "validate", document=json.dumps(doc), import_id=token))["result"]
+    assert checked["validation"]["valid"]
+    before = len(panel.calls)
+    sent = await command(ws, entry, "send", document=checked["candidate_document"], import_id=token)
+    assert sent["error"]["code"] == "invalid_document"
+    assert len(panel.calls) == before and "candidate" not in panel.documents
 
 
 async def test_second_tab_import_invalidates_previous_baseline(ws, entry, panel, connect_ws):

@@ -102,5 +102,6 @@ module.exports = async function testDraft(page, output, original) {
   await page.evaluate(() => { harness.hass.locale.language = 'en'; harness.theme(false); harness.update(); });
   await require('./ha_frontend_persistence.cjs')(page, output, original);
   await require('./ha_frontend_sensors.cjs')(page, output);
+  await require('./ha_frontend_light.cjs')(page, output);
   await page.locator('#tab-original').click();
 };
