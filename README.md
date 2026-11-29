@@ -50,12 +50,12 @@ not a Home Assistant access token. Standard ESPHome integration remains in use.
 ### Manual Installation
 
 To rebuild a published archive, check out its tag and use the Core wheel
-matching that tag's `core-source.json`. For the local 0.1.5 development
-archive, use a `home_panel_core-0.1.4-py3-none-any.whl` built from its pinned
+matching that tag's `core-source.json`. For the local 0.1.6 development
+archive, use a `home_panel_core-0.1.5-py3-none-any.whl` built from its pinned
 source revision.
 
 ```sh
-python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.4-py3-none-any.whl
+python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.5-py3-none-any.whl
 ```
 
 Extract `dist/home-panel-ha.zip` into the Home Assistant configuration directory,
@@ -82,19 +82,20 @@ features or enable device writes. See [compatibility](docs/CORE_CONTRACT.md).
 
 ## Development And Tests
 
-The 0.1.5 source can edit one read-only light tile when the paired firmware
-declares its exact compiled profile. It does not enable sending drafts
-containing a light to the panel or controlling that light.
+The 0.1.6 source can edit one read-only light tile when the paired firmware
+declares its exact compiled profile. Send and Apply additionally require
+`light-readback-write.v1`; the separate Apply still needs explicit
+confirmation. No light controls or general light picker are enabled.
 
 Use Python >=3.14.2 for HA 2026.11, separately from the firmware ESPHome environment:
 
 ```sh
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
-make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.4-py3-none-any.whl
-make test CORE_WHEEL=/path/to/home_panel_core-0.1.4-py3-none-any.whl
-make release CORE_WHEEL=/path/to/home_panel_core-0.1.4-py3-none-any.whl
-make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.4-py3-none-any.whl
+make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
+make test CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
+make release CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
+make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
 ```
 
 The tests use actual HA 2026.11 fixtures, synthetic transport and temporary
@@ -108,7 +109,7 @@ Chromium. The same path is available locally with Node >=20:
 ```sh
 npm ci
 npx playwright install --with-deps chromium
-HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.4-py3-none-any.whl
+HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
 ```
 
 After installing npm dependencies, use this managed-browser mode; the distro

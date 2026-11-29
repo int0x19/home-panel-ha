@@ -52,6 +52,23 @@ module.exports = async function testLight(page, output) {
     editor.acceptValidation({valid:true}, editor._version, JSON.stringify(editor.document));
   });
   assert.equal(await page.locator('#draft-send').isDisabled(), true);
+  await page.evaluate(() => {
+    const editor = harness.element.$('draft-editor');
+    const caps = structuredClone(editor._caps);
+    caps.features.push('light-readback-write.v1');
+    editor._caps = caps;
+    editor._context = {...editor._context, capabilities:caps};
+    editor._controls();
+  });
+  assert.equal(await page.locator('#draft-send').isEnabled(), true);
+  await page.evaluate(() => {
+    const editor = harness.element.$('draft-editor');
+    const changed = structuredClone(editor._caps);
+    changed.features = changed.features.filter(feature => feature !== 'light-readback-write.v1');
+    editor._context = {...editor._context, capabilities:changed};
+    editor._controls();
+  });
+  assert.equal(await page.locator('#draft-send').isDisabled(), true);
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#draft-delete-ha').click(); await idle();
   await page.evaluate(() => {

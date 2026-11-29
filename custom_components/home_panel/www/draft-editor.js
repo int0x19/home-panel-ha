@@ -1,4 +1,4 @@
-import {DraftError, editDraft, identity, nextRevision, normalizedDraft, actionCapacity, editableAction, editableReading, editableRoom, roomPlan, assertDraftBudget, supportsReading, readOnlyLight, editableLight} from './runtime-draft.mjs';
+import {DraftError, editDraft, identity, nextRevision, normalizedDraft, actionCapacity, editableAction, editableReading, editableRoom, roomPlan, assertDraftBudget, supportsReading, readOnlyLight, editableLight, supportsDraftWrite} from './runtime-draft.mjs';
 
 const labels = {
   en: {empty:'No local draft', room:'Room', addRoom:'Add room', up:'Move up', down:'Move down', delete:'Delete',
@@ -398,7 +398,7 @@ class HomePanelDraft extends HTMLElement {
   _canSend() {
     return this._context.canSend && this._sendImport && this._candidateDocument && this._validation?.valid &&
       this._validationFresh && this._validationVersion === this._version && this._context.fresh &&
-      this._draft.requires.every(feature => this._caps.features.includes(feature)) &&
+      supportsDraftWrite(this._draft, this._caps) &&
       !this._context.busy && !this._fields && this._editing === null && !this._capsChanged();
   }
   acceptSent(receipt, version) {

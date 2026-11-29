@@ -13,7 +13,7 @@ from activation_panel import ActivationPanel
 from custom_components.home_panel._core import TransportError
 from custom_components.home_panel.websocket_api import PREFIX
 from support import DEVICE_ID, TOKEN
-from test_candidate_send import prepare
+from test_candidate_send import prepare, prepare_light, uploads
 from test_websocket_api import command, connect_ws, entry, ws
 
 
@@ -78,6 +78,26 @@ async def test_lost_apply_reply_retains_intent_but_never_permission(ws, entry, p
     assert not entry.runtime_data.read_backend.requires_status_refresh
     result = await command(ws, entry, "apply", apply_id=sent["apply_id"])
     assert result["error"]["code"] == "candidate_conflict" and len(applies(panel)) == 1
+
+
+async def test_checked_light_send_and_apply_preserve_exact_bytes_and_previous_active(ws, entry, panel):
+    token, document = await prepare_light(ws, entry, panel, writable=True)
+    previous_active = panel.documents["active"]
+    sent = await command(ws, entry, "send", import_id=token, document=document)
+    assert sent["success"] and not sent["result"]["candidate"]["applied"]
+    assert panel.documents["candidate"] == document.encode() == uploads(panel)[0][3]
+    assert panel.documents["active"] == previous_active and not applies(panel)
+    confirmed = await command(ws, entry, "apply", apply_id=sent["result"]["apply_id"])
+    assert confirmed["success"] and confirmed["result"]["activation"]["state"] == "restarting"
+    panel.reboot()
+    status = (await command(ws, entry, "status"))["result"]
+    assert status["activation"]["state"] == "confirming"
+    panel.confirm()
+    status = (await command(ws, entry, "status"))["result"]
+    assert status["activation"]["state"] == "confirmed"
+    assert panel.documents["active"] == document.encode()
+    assert panel.documents["backup"] == previous_active
+    assert len(uploads(panel)) == len(applies(panel)) == 1
 
 
 async def test_rollback_never_reports_confirmed(ws, entry, panel):

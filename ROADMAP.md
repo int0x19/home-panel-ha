@@ -92,14 +92,14 @@ Validate for the known light and rejected a different entity/profile, with
 exact Active 79, Backup 78 and 94 subscriptions unchanged. The subsequent
 local guarded Apply confirmed Active 80 and retained exact 79 as Backup.
 The stored Bedroom tile showed the live off-state on ESP32. The user kept
-the tile; no hardware rollback or HA deployment was attempted. Core 0.1.4
-and HA 0.1.5 source now offer one read-only light in the draft editor when
-the optional firmware profile describes the compiled entity and Kelvin
-range. This does not add a light entity picker, light controls, or Send
-permission. No working HA or panel upgrade was made for this stage.
-Next verify guarded Send/Apply for that exact source on the host, preserving
-the existing write and recovery checks without advertising general light
-support.
+the tile; no hardware rollback or HA deployment was attempted. Core 0.1.5
+and HA 0.1.6 source offer one read-only light in the draft editor and
+enable Send/Apply only with the panel's additional explicit write marker.
+Host tests cover separate Send and Apply, an unconfirmed flash trial,
+confirmation, and backup staging. No general light picker/controls,
+working HA upgrade or panel OTA was made. Next validate the paired ESP32
+image and HA editor against the actual panel without changing the working
+layout before starting any physical trial.
 
 ## Candidate Maintenance (2026-11-18)
 

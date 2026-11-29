@@ -77,7 +77,7 @@ async def test_unchecked_or_changed_bytes_never_upload(ws, entry, panel):
     assert not uploads(panel)
 
 
-async def test_read_only_light_capability_allows_validation_but_not_send(ws, entry, panel):
+async def prepare_light(ws, entry, panel, *, writable=False):
     profile = {"entity": "light.bedroom_corner_light", "min_color_temperature": 2000,
                "max_color_temperature": 7042}
 
@@ -87,6 +87,8 @@ async def test_read_only_light_capability_allows_validation_but_not_send(ws, ent
         caps = capability_document(panel.state, readings=True)
         caps["runtime"]["preview_compiled"] = True
         caps["validation"]["read_only_light"] = profile
+        if writable:
+            caps["features"].append("light-readback-write.v1")
         return response(caps)
 
     panel.change = light_capabilities
@@ -103,8 +105,13 @@ async def test_read_only_light_capability_allows_validation_but_not_send(ws, ent
     token = imported["import_id"]
     checked = (await command(ws, entry, "validate", document=json.dumps(doc), import_id=token))["result"]
     assert checked["validation"]["valid"]
+    return token, checked["candidate_document"]
+
+
+async def test_read_only_light_capability_allows_validation_but_not_send(ws, entry, panel):
+    token, document = await prepare_light(ws, entry, panel)
     before = len(panel.calls)
-    sent = await command(ws, entry, "send", document=checked["candidate_document"], import_id=token)
+    sent = await command(ws, entry, "send", document=document, import_id=token)
     assert sent["error"]["code"] == "invalid_document"
     assert len(panel.calls) == before and "candidate" not in panel.documents
 

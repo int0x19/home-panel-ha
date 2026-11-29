@@ -45,6 +45,13 @@ No package version, functional core pin, frontend auth or device firmware change
 
 ## Candidate Send Library Boundary
 
+For a compiled read-only light, Core 0.1.5 requires both
+`validation.read_only_light` and `light-readback-write.v1` before accepting
+the exact one-source document for Send, Apply or backup staging. A
+draft-only inventory still permits editing, not writes. The marker does not
+enter `document.requires`, change the widget inventory or authorize HA
+service calls. All existing snapshot, digest and flash-trial checks apply.
+
 The Send checkpoint advanced to core functional commit
 `7d8189d10c3fa464c18306965fcd9d43b0c5e705`, still unpublished development 0.1.2.
 Its explicit `send_candidate` validates canonical JSON against negotiated limits,
