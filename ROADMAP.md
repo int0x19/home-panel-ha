@@ -120,9 +120,14 @@ The opt-in flash prototype now saves and boots a runtime-selected
 light, exercises confirmation and rollback on the host, and caps the
 extra subscriptions at five. The installed editor still supports only
 the declared compiled light. An isolated ESP32 build completed with
-88 extra bytes of static DIRAM and an unchanged partition table. There
-was no OTA or HA change. Next verify compatibility and live memory with
-the existing compiled layout before a physical runtime-source trial.
+88 extra bytes of static DIRAM and an unchanged partition table. One OTA
+installed the opt-in image. Panel readback preserved exact Active 81,
+Backup 80 and 94 subscriptions; the physical screen showed the existing
+Bedroom light. The local validator accepted a synthetic alternate source
+without staging or applying a candidate. Working HA remains on 0.1.6
+with the compiled-source capability. Next test readback, reconnect and
+memory with a real, non-compiled RGB/Kelvin light in a separate guarded
+panel trial before widening the picker.
 
 ## Candidate Maintenance (2026-11-18)
 
