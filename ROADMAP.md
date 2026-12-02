@@ -125,9 +125,14 @@ installed the opt-in image. Panel readback preserved exact Active 81,
 Backup 80 and 94 subscriptions; the physical screen showed the existing
 Bedroom light. The local validator accepted a synthetic alternate source
 without staging or applying a candidate. Working HA remains on 0.1.6
-with the compiled-source capability. Next test readback, reconnect and
-memory with a real, non-compiled RGB/Kelvin light in a separate guarded
-panel trial before widening the picker.
+with the compiled-source capability. A guarded local panel trial changed
+the primary tile to a Yeelight that already has generated imports. The
+panel confirmed revision 82, added five subscriptions, displayed 1% at
+6500 K, cleared the tile on HA disconnect, and recovered it on the same
+boot. The original layout is back as revision 83 with 94 subscriptions.
+Next verify RGB and an entity ID absent from firmware (a temporary native
+HA light group can serve as a fixture) before widening the picker. No HA
+or shared contract changes are needed for the trial.
 
 ## Candidate Maintenance (2026-11-18)
 
