@@ -119,8 +119,10 @@ using existing Native API subscriptions and the same LVGL renderer.
 The opt-in flash prototype now saves and boots a runtime-selected
 light, exercises confirmation and rollback on the host, and caps the
 extra subscriptions at five. The installed editor still supports only
-the declared compiled light. Next measure an isolated ESP32 build before
-considering any broader picker or physical trial.
+the declared compiled light. An isolated ESP32 build completed with
+88 extra bytes of static DIRAM and an unchanged partition table. There
+was no OTA or HA change. Next verify compatibility and live memory with
+the existing compiled layout before a physical runtime-source trial.
 
 ## Candidate Maintenance (2026-11-18)
 
