@@ -130,9 +130,13 @@ the primary tile to a Yeelight that already has generated imports. The
 panel confirmed revision 82, added five subscriptions, displayed 1% at
 6500 K, cleared the tile on HA disconnect, and recovered it on the same
 boot. The original layout is back as revision 83 with 94 subscriptions.
-Next verify RGB and an entity ID absent from firmware (a temporary native
-HA light group can serve as a fixture) before widening the picker. No HA
-or shared contract changes are needed for the trial.
+A subsequent local trial used the operator-created `light.test_light_group`,
+absent from the firmware. The panel confirmed revision 84, added five
+subscriptions and displayed the group's live off state. The original
+layout is back as revision 85 with 94 subscriptions. Live RGB remains open:
+start the next trial with the group already in color mode and verify the
+physical tile before widening the picker. No HA or shared contract changes
+were made.
 
 ## Candidate Maintenance (2026-11-18)
 
