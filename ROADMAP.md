@@ -133,10 +133,14 @@ boot. The original layout is back as revision 83 with 94 subscriptions.
 A subsequent local trial used the operator-created `light.test_light_group`,
 absent from the firmware. The panel confirmed revision 84, added five
 subscriptions and displayed the group's live off state. The original
-layout is back as revision 85 with 94 subscriptions. Live RGB remains open:
-start the next trial with the group already in color mode and verify the
-physical tile before widening the picker. No HA or shared contract changes
-were made.
+layout was restored as revision 85 with 94 subscriptions. The live RGB
+follow-up on revision 86 confirmed that the same uncompiled entity showed
+35% and a matching red swatch, without changing the firmware image. The
+original layout is back as revision 87 with 94 subscriptions. Next add an
+explicit negotiated capability for selecting one read-only RGB/Kelvin
+source, reusing the HA catalog and guarded Send/Apply. Preserve the
+compiled-source fallback and leave commands disabled. No HA or shared
+contract changes were made in the physical trial.
 
 ## Candidate Maintenance (2026-11-18)
 
