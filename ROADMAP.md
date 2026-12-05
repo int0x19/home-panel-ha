@@ -165,9 +165,11 @@ records. The shipped editor and device still accept one light placement.
 The Linux native adapter now reuses the compiled imports and adds exactly
 five subscriptions for one alternate source, with independent reconnect
 and recovery. The shared primary screen now renders both sources on Linux,
-with visible-only tiles and stable memory across repeated navigation. Next
-verify guarded flash validation, boot and recovery for the pair on Linux.
-The current production flash gate and HA capabilities remain unchanged.
+with visible-only tiles and stable memory across repeated navigation. The
+internal opt-in also passed Linux flash validation, exact export, real-frame
+trial confirmation and rollback. Next compare a test ESP32 image with the
+pinned build's resource baseline before a physical trial. The generated
+production flash gate and HA capabilities remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
 
