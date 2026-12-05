@@ -154,9 +154,11 @@ the group's live off state with 99 subscriptions. The previous layout
 is restored as revision 89 with 94 subscriptions. The pinned Core source
 passed CI, and HA 0.1.7 passed main and tag package, hassfest and Marketplace
 checks. The [published 0.1.7 release](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.7)
-serves the exact tested ZIPs and checksums without authentication. Next
-the operator upgrades and restarts working HA, then verifies the installed
-frontend, import and Validate without applying a layout.
+serves the exact tested ZIPs and checksums without authentication. After
+the operator upgraded and restarted working HA, all four installed
+frontend assets matched the published ZIP. Active 89, Backup 88 and 94
+subscriptions were preserved. Next verify Active import, light selection
+and Validate in the working admin session, without applying a layout.
 
 ## Candidate Maintenance (2026-11-18)
 
