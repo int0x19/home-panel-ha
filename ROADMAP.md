@@ -143,9 +143,13 @@ profiles remain compatible, and Send and Apply stay separate. The isolated
 ESP32 image is built with the same configuration and partition table. The
 packaged 0.1.7 editor passed real-browser pairing, exact Active 87 import
 and read-only Validate against the previous panel firmware; the new picker
-stayed hidden, and generation 118 and Backup 86 were preserved. Next check
-the picker on the physical panel after authorized OTA before publication.
-Installed HA and the physical firmware remain unchanged.
+stayed hidden, and generation 118 and Backup 86 were preserved. One
+authorized OTA then installed the new capability. The actual packaged
+Chromium editor used an isolated HA catalog fixture to select the group;
+the resulting r88 passed the HA model check and Validate on the physical
+panel. Active 87, Backup 86 and 94 subscriptions remained unchanged. Next
+perform approved Send and separate Apply, verify the rendered tile, and
+restore the previous layout. Working HA has not been updated or published.
 
 ## Candidate Maintenance (2026-11-18)
 
