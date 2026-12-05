@@ -139,9 +139,13 @@ follow-up on revision 86 confirmed that the same uncompiled entity showed
 original layout is back as revision 87 with 94 subscriptions. Development
 HA 0.1.7 and pinned Core 0.1.6 now use the panel's new capability to select
 one compatible RGB/Kelvin source from the existing catalog. Compiled-only
-profiles remain compatible, and Send and Apply stay separate. Next accept
-the paired firmware and offline HA bundle on the physical panel before
-publication. Installed HA and the physical firmware remain unchanged.
+profiles remain compatible, and Send and Apply stay separate. The isolated
+ESP32 image is built with the same configuration and partition table. The
+packaged 0.1.7 editor passed real-browser pairing, exact Active 87 import
+and read-only Validate against the previous panel firmware; the new picker
+stayed hidden, and generation 118 and Backup 86 were preserved. Next check
+the picker on the physical panel after authorized OTA before publication.
+Installed HA and the physical firmware remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
 
