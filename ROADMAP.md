@@ -164,9 +164,10 @@ one source across rooms; two different new IDs would need ten Native API
 records. The shipped editor and device still accept one light placement.
 The Linux native adapter now reuses the compiled imports and adds exactly
 five subscriptions for one alternate source, with independent reconnect
-and recovery. Next verify the shared primary renderer with both sources and
-bounded visible views on Linux. The flash gate and HA capabilities remain
-unchanged.
+and recovery. The shared primary screen now renders both sources on Linux,
+with visible-only tiles and stable memory across repeated navigation. Next
+verify guarded flash validation, boot and recovery for the pair on Linux.
+The current production flash gate and HA capabilities remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
 
