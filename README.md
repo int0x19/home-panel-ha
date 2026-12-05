@@ -13,6 +13,11 @@ submodules or handwritten copies of those implementations here.
 
 ## Installation
 
+[Version **0.1.7**](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.7)
+adds selection of one RGB/color-temperature light for a read-only tile
+when the panel declares the new capability. Older firmware retains the
+compiled light profile. See the [0.1.7 release notes](docs/releases/0.1.7.md).
+
 Version **0.1.6** adds an optional read-only light tile and guarded
 configuration delivery when the panel declares the exact compiled light.
 See the [0.1.6 release notes](docs/releases/0.1.6.md).
@@ -38,7 +43,7 @@ this compatibility fix. Upgrade/restart HA, then retry the panel setup.
 
 Requires **Home Assistant 2026.11.0 or newer**. Marketplace installs the ZIP
 attached to a [published release](https://github.com/int0x19/home-panel-ha/releases),
-not a source branch. Select the published version **0.1.6**, not `main`
+not a source branch. Select the published version **0.1.7**, not `main`
 or a commit hash.
 See the [publication and installation checklist](docs/MARKETPLACE.md).
 
@@ -54,12 +59,12 @@ not a Home Assistant access token. Standard ESPHome integration remains in use.
 ### Manual Installation
 
 To rebuild a published archive, check out its tag and use the Core wheel
-matching that tag's `core-source.json`. For the 0.1.6
-archive, use a `home_panel_core-0.1.5-py3-none-any.whl` built from its pinned
+matching that tag's `core-source.json`. For the 0.1.7
+archive, use a `home_panel_core-0.1.6-py3-none-any.whl` built from its pinned
 source revision.
 
 ```sh
-python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.5-py3-none-any.whl
+python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.6-py3-none-any.whl
 ```
 
 Extract `dist/home-panel-ha.zip` into the Home Assistant configuration directory,
@@ -86,7 +91,7 @@ features or enable device writes. See [compatibility](docs/CORE_CONTRACT.md).
 
 ## Development And Tests
 
-Development 0.1.7 can select one read-only RGB/Kelvin light through the
+Version 0.1.7 can select one read-only RGB/Kelvin light through the
 existing entity picker when the panel advertises `light-runtime-source.v1`.
 The catalog uses the light capabilities and Kelvin bounds from HA. Older
 firmware keeps its exact compiled profile. Send and the separate Apply

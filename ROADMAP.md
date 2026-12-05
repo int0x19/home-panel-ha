@@ -151,9 +151,12 @@ panel. Active 87, Backup 86 and 94 subscriptions remained unchanged. The
 approved follow-up used the packaged editor's Send and separate Apply.
 The panel confirmed exact Active 88 with Backup 87, and its screen showed
 the group's live off state with 99 subscriptions. The previous layout
-is restored as revision 89 with 94 subscriptions. Next publish the
-pinned Core source, verify HA 0.1.7 CI and release the verified ZIP; working
-HA has not been upgraded.
+is restored as revision 89 with 94 subscriptions. The pinned Core source
+passed CI, and HA 0.1.7 passed main and tag package, hassfest and Marketplace
+checks. The [published 0.1.7 release](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.7)
+serves the exact tested ZIPs and checksums without authentication. Next
+the operator upgrades and restarts working HA, then verifies the installed
+frontend, import and Validate without applying a layout.
 
 ## Candidate Maintenance (2026-11-18)
 
