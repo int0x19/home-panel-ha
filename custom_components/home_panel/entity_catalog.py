@@ -2,19 +2,31 @@
 
 import re
 
+from homeassistant.components.light.const import ColorMode, LightEntityCapabilityAttribute as LightAttribute
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 ACTION_DOMAINS = ("script", "scene", "button", "input_button")
-CATALOG_DOMAINS = {"action": ACTION_DOMAINS, "sensor": ("sensor",), "status": ("binary_sensor",)}
+CATALOG_DOMAINS = {"action": ACTION_DOMAINS, "sensor": ("sensor",), "status": ("binary_sensor",), "light": ("light",)}
 MAX_AREAS = 256
+
+
+def _light_defaults(attributes):
+    modes = attributes.get(LightAttribute.SUPPORTED_COLOR_MODES)
+    minimum = attributes.get(LightAttribute.MIN_COLOR_TEMP_KELVIN)
+    maximum = attributes.get(LightAttribute.MAX_COLOR_TEMP_KELVIN)
+    if (not isinstance(modes, (list, set, tuple, frozenset)) or ColorMode.COLOR_TEMP not in modes or
+            not any(mode in modes for mode in (ColorMode.RGB, ColorMode.HS, ColorMode.XY)) or
+            type(minimum) is not int or type(maximum) is not int or not 1000 <= minimum < maximum <= 40000):
+        return None
+    return {"min_color_temperature": minimum, "max_color_temperature": maximum}
 
 
 @callback
 def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "", area_id: str | None = "",
                   query: str = "", include_inactive: bool = False, offset: int = 0,
-                  limit: int = 25) -> dict:
+                  limit: int = 25, compiled_light: dict | None = None) -> dict:
     """Return only display metadata, never arbitrary state attributes or services.
 
     Empty area means all areas; None means no effective area. Each explicit
@@ -31,6 +43,16 @@ def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "
     total = 0
     for entity_id in sorted(entries.keys() | states.keys()):
         entry, state = entries.get(entity_id), states.get(entity_id)
+        light_defaults = None
+        if scope == "light":
+            if len(entity_id) > 127 or not re.fullmatch(r"light\.[a-z0-9_]+", entity_id):
+                continue
+            if compiled_light and entity_id == compiled_light["entity"]:
+                light_defaults = {key: value for key, value in compiled_light.items() if key != "entity"}
+            else:
+                light_defaults = _light_defaults(state.attributes if state else {})
+            if light_defaults is None:
+                continue
         disabled = entry is not None and entry.disabled_by is not None
         hidden = entry is not None and entry.hidden_by is not None
         if (disabled or hidden) and not include_inactive:
@@ -64,6 +86,8 @@ def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "
             if isinstance(device_class, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", device_class):
                 defaults["device_class"] = device_class
             rows[-1]["defaults"] = defaults
+        elif light_defaults is not None:
+            rows[-1]["defaults"] = light_defaults
     area_list = sorted(areas.async_list_areas(), key=lambda area: area.id)
     return {"version": 1, "scope": scope + "_entities", "domains": list(CATALOG_DOMAINS[scope]),
             "areas": [{"id": area.id, "name": area.name[:256]} for area in area_list[:MAX_AREAS]],

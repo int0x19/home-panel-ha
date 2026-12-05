@@ -77,7 +77,7 @@ async def test_unchecked_or_changed_bytes_never_upload(ws, entry, panel):
     assert not uploads(panel)
 
 
-async def prepare_light(ws, entry, panel, *, writable=False):
+async def prepare_light(ws, entry, panel, *, writable=False, runtime=False):
     profile = {"entity": "light.bedroom_corner_light", "min_color_temperature": 2000,
                "max_color_temperature": 7042}
 
@@ -87,8 +87,10 @@ async def prepare_light(ws, entry, panel, *, writable=False):
         caps = capability_document(panel.state, readings=True)
         caps["runtime"]["preview_compiled"] = True
         caps["validation"]["read_only_light"] = profile
-        if writable:
+        if writable or runtime:
             caps["features"].append("light-readback-write.v1")
+        if runtime:
+            caps["features"].append("light-runtime-source.v1")
         return response(caps)
 
     panel.change = light_capabilities
@@ -99,8 +101,10 @@ async def prepare_light(ws, entry, panel, *, writable=False):
     doc = json.loads(imported["document"])
     doc["revision"] += 1
     room = next(room for room in doc["rooms"] if room.get("kind") != "actions")
+    chosen = {"entity":"light.test_light_group", "min_color_temperature":1700,
+              "max_color_temperature":6500} if runtime else profile
     room["widgets"].append({"id": "corner_light", "type": "light", "settings": {
-        **profile, "name": "Corner Light", "light_type": "rgb_color_temp"}})
+        **chosen, "name": "Corner Light", "light_type": "rgb_color_temp"}})
     doc["requires"] = sorted({*doc["requires"], "widget.light"})
     token = imported["import_id"]
     checked = (await command(ws, entry, "validate", document=json.dumps(doc), import_id=token))["result"]
@@ -114,6 +118,35 @@ async def test_read_only_light_capability_allows_validation_but_not_send(ws, ent
     sent = await command(ws, entry, "send", document=document, import_id=token)
     assert sent["error"]["code"] == "invalid_document"
     assert len(panel.calls) == before and "candidate" not in panel.documents
+
+
+async def test_runtime_light_catalog_and_send_share_the_opt_in(ws, entry, panel, hass):
+    unsupported = await command(ws, entry, "entities", scope="light")
+    assert unsupported["error"]["code"] == "unsupported_light_source"
+    compatible = {"supported_color_modes":["rgb", "color_temp"], "min_color_temp_kelvin":1700,
+                  "max_color_temp_kelvin":6500, "brightness":89, "rgb_color":[255, 14, 10]}
+    hass.states.async_set("light.test_light_group", "on", compatible)
+    hass.states.async_set("light.bedroom_corner_light", "off", compatible)
+    hass.states.async_set("light.dim_only", "on", {"supported_color_modes":["brightness"]})
+    hass.states.async_set("light.bad_bounds", "on", {**compatible, "min_color_temp_kelvin":True})
+    hass.states.async_set("light.no_kelvin", "on", {**compatible, "supported_color_modes":["rgb"]})
+    token, document = await prepare_light(ws, entry, panel, runtime=True)
+    before_count = len(panel.calls)
+    reply = await command(ws, entry, "entities", scope="light", domain="light", limit=1)
+    assert reply["success"] and reply["result"]["total"] == 2
+    assert reply["result"]["next_offset"] == 1
+    assert reply["result"]["items"][0]["defaults"] == {
+        "min_color_temperature":2000, "max_color_temperature":7042}
+    result = (await command(ws, entry, "entities", scope="light", offset=1))["result"]
+    picked, = result["items"]
+    assert picked["entity_id"] == "light.test_light_group"
+    assert picked["defaults"] == {"min_color_temperature":1700, "max_color_temperature":6500}
+    assert "brightness" not in json.dumps(result) and "rgb_color" not in json.dumps(result)
+    assert len(panel.calls) == before_count
+    sent = await command(ws, entry, "send", document=document, import_id=token)
+    assert sent["success"] and not sent["result"]["candidate"]["applied"]
+    assert panel.documents["candidate"] == document.encode()
+    assert not any(path.endswith("/apply") for _, path, *_ in panel.calls)
 
 
 async def test_second_tab_import_invalidates_previous_baseline(ws, entry, panel, connect_ws):

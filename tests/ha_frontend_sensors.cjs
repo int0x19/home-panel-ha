@@ -10,6 +10,12 @@ module.exports = async function testSensors(page, output) {
   await page.evaluate(() => {
     const parent = harness.element, draft = parent.$('draft-editor');
     parent._sensorOriginalCaps = structuredClone(parent._status.capabilities);
+    const caps = parent._status.capabilities;
+    caps.features = caps.features.filter(f => !['widget.sensor', 'widget.status', 'sensor-groups.v1'].includes(f) && !f.startsWith('light-'));
+    caps.widget_types = caps.widget_types.filter(type => type !== 'sensor' && type !== 'status');
+    delete caps.validation.read_only_light;
+    caps.limits.subscriptions = 0;
+    parent._update();
     draft.begin(parent._original, parent._status.capabilities, 40);
   });
   assert.equal(await page.locator('#draft-add-sensor').isDisabled(), true, 'Action-only firmware must stay gated');

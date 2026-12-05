@@ -228,7 +228,15 @@ def ws_entities(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     if entry is None or entry.domain != DOMAIN or not entry.unique_id:
         connection.send_error(msg["id"], "panel_unavailable", "Panel configuration not found")
         return
-    connection.send_result(msg["id"], async_catalog(hass, **{
+    compiled_light = None
+    if msg["scope"] == "light":
+        loaded = _entry(hass, msg["entry_id"])
+        snapshot = loaded.runtime_data.data if loaded is not None else None
+        if snapshot is None or not snapshot.capabilities.runtime_light_source:
+            connection.send_error(msg["id"], "unsupported_light_source", "Runtime light selection is unavailable")
+            return
+        compiled_light = asdict(snapshot.capabilities.validation.read_only_light)
+    connection.send_result(msg["id"], async_catalog(hass, compiled_light=compiled_light, **{
         key: msg[key] for key in ("scope", "domain", "area_id", "query", "include_inactive", "offset", "limit")}))
 
 

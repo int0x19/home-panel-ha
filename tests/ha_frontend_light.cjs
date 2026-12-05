@@ -9,6 +9,9 @@ module.exports = async function testLight(page, output) {
   await page.evaluate(() => {
     const panel = harness.element;
     panel._lightOriginalCaps = structuredClone(panel._status.capabilities);
+    panel._status.capabilities.features = panel._status.capabilities.features.filter(f => !f.startsWith('light-'));
+    delete panel._status.capabilities.validation.read_only_light;
+    panel._update();
     panel.$('draft-editor').begin(panel._original, panel._status.capabilities, 80);
   });
   assert.equal(await page.locator('#draft-add-light').isHidden(), true);
@@ -21,6 +24,7 @@ module.exports = async function testLight(page, output) {
   await page.locator('#draft-add-light').click();
   assert.equal(await page.locator('#draft-light-entity').inputValue(), 'light.bedroom_corner_light');
   assert.equal(await page.locator('#draft-light-entity').evaluate(input => input.readOnly), true);
+  assert.equal(await page.locator('#draft-choose-light').isHidden(), true);
   await page.locator('#draft-light-name').fill('\u0423\u0433\u043b\u043e\u0432\u043e\u0439 \u0441\u0432\u0435\u0442');
   for (const width of [320, 1280]) {
     await page.setViewportSize({width, height:900});
@@ -75,5 +79,27 @@ module.exports = async function testLight(page, output) {
     const panel = harness.element;
     panel.$('draft-editor').clear(); panel._status.capabilities = panel._lightOriginalCaps;
     delete panel._lightOriginalCaps; panel._update();
+    panel.$('draft-editor').begin(panel._original, panel._status.capabilities, 80);
   });
+  await page.setViewportSize({width:320, height:900});
+  const before = await page.evaluate(() => harness.calls.length);
+  await page.locator('#draft-add-light').click();
+  await page.locator('#draft-choose-light').click();
+  const option = page.locator('[data-entity="light.test_light_group"]');
+  await option.waitFor();
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({width, height:900});
+    const picker = page.locator('#entity-picker');
+    assert.ok(await picker.evaluate(n => n.scrollWidth <= n.clientWidth + 1));
+    await picker.screenshot({path:path.join(output, 'light-picker-' + width + '.png')});
+  }
+  assert.equal(await page.locator('[data-entity="light.dim_only"]').count(), 0);
+  await option.click();
+  assert.equal(await page.locator('#draft-light-entity').inputValue(), 'light.test_light_group');
+  await page.locator('#draft-update-light').click();
+  const selected = (await document()).rooms[0].widgets.at(-1);
+  assert.deepEqual(selected.settings, {name:'Test Light Group', entity:'light.test_light_group',
+    light_type:'rgb_color_temp', min_color_temperature:1700, max_color_temperature:6500});
+  assert.deepEqual(await page.evaluate(start => harness.calls.slice(start).map(c => c.scope), before), ['light']);
+  await page.evaluate(() => harness.element.$('draft-editor').clear());
 };

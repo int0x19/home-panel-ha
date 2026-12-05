@@ -86,20 +86,22 @@ features or enable device writes. See [compatibility](docs/CORE_CONTRACT.md).
 
 ## Development And Tests
 
-The 0.1.6 source can edit one read-only light tile when the paired firmware
-declares its exact compiled profile. Send and Apply additionally require
-`light-readback-write.v1`; the separate Apply still needs explicit
-confirmation. No light controls or general light picker are enabled.
+Development 0.1.7 can select one read-only RGB/Kelvin light through the
+existing entity picker when the panel advertises `light-runtime-source.v1`.
+The catalog uses the light capabilities and Kelvin bounds from HA. Older
+firmware keeps its exact compiled profile. Send and the separate Apply
+retain their existing checks and explicit confirmation. No light control
+or unrestricted placement is enabled.
 
 Use Python >=3.14.2 for HA 2026.11, separately from the firmware ESPHome environment:
 
 ```sh
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
-make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
-make test CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
-make release CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
-make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
+make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.6-py3-none-any.whl
+make test CORE_WHEEL=/path/to/home_panel_core-0.1.6-py3-none-any.whl
+make release CORE_WHEEL=/path/to/home_panel_core-0.1.6-py3-none-any.whl
+make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.6-py3-none-any.whl
 ```
 
 The tests use actual HA 2026.11 fixtures, synthetic transport and temporary
@@ -113,7 +115,7 @@ Chromium. The same path is available locally with Node >=20:
 ```sh
 npm ci
 npx playwright install --with-deps chromium
-HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.5-py3-none-any.whl
+HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.6-py3-none-any.whl
 ```
 
 After installing npm dependencies, use this managed-browser mode; the distro

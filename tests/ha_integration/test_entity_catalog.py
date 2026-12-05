@@ -100,13 +100,20 @@ async def test_bounded_paging_and_area_list(hass, catalog):
 @pytest.mark.parametrize("filters", [{"domain":"light"}, {"limit":51}, {"limit":0}, {"offset":-1},
                                     {"query":"x" * 129}, {"area_id":"x" * 129},
                                     {"include_inactive":"yes"}, {"service":"script.turn_on"},
-                                    {"scope":"light"}, {"scope":"sensor", "domain":"script"},
+                                    {"scope":"light", "domain":"sensor"}, {"scope":"sensor", "domain":"script"},
                                     {"scope":"status", "domain":"sensor"}, {"domain":"binary_sensor"},
                                     {"domain":"sensor"}])
 async def test_catalog_schema_rejects_before_query(catalog, filters):
     _, query = catalog
     response = await query(**filters)
     assert not response["success"] and response["error"]["code"] == "invalid_format"
+
+
+async def test_offline_light_catalog_needs_negotiated_capability(catalog, panel):
+    _, query = catalog
+    reply = await query(scope="light")
+    assert not reply["success"] and reply["error"]["code"] == "unsupported_light_source"
+    assert not panel.calls
 
 
 async def test_unknown_entry_rejected_without_device_io(hass, catalog, panel):

@@ -136,11 +136,12 @@ subscriptions and displayed the group's live off state. The original
 layout was restored as revision 85 with 94 subscriptions. The live RGB
 follow-up on revision 86 confirmed that the same uncompiled entity showed
 35% and a matching red swatch, without changing the firmware image. The
-original layout is back as revision 87 with 94 subscriptions. Next add an
-explicit negotiated capability for selecting one read-only RGB/Kelvin
-source, reusing the HA catalog and guarded Send/Apply. Preserve the
-compiled-source fallback and leave commands disabled. No HA or shared
-contract changes were made in the physical trial.
+original layout is back as revision 87 with 94 subscriptions. Development
+HA 0.1.7 and pinned Core 0.1.6 now use the panel's new capability to select
+one compatible RGB/Kelvin source from the existing catalog. Compiled-only
+profiles remain compatible, and Send and Apply stay separate. Next accept
+the paired firmware and offline HA bundle on the physical panel before
+publication. Installed HA and the physical firmware remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
 

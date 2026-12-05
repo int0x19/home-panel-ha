@@ -52,6 +52,13 @@ draft-only inventory still permits editing, not writes. The marker does not
 enter `document.requires`, change the widget inventory or authorize HA
 service calls. All existing snapshot, digest and flash-trial checks apply.
 
+Core 0.1.6 recognizes an additional `light-runtime-source.v1` opt-in only
+with the exact compiled profile and write marker. It permits a different
+single RGB/Kelvin source within the same firmware limits. It never adds
+the marker to JSON document features. HA 0.1.7 filters its existing admin
+catalog with HA's RGB/HS/XY plus color-temperature capabilities and uses
+only the Kelvin range as defaults. Picking a light has no device I/O.
+
 The Send checkpoint advanced to core functional commit
 `7d8189d10c3fa464c18306965fcd9d43b0c5e705`, still unpublished development 0.1.2.
 Its explicit `send_candidate` validates canonical JSON against negotiated limits,

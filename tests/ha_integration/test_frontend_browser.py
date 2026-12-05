@@ -13,7 +13,7 @@ from homeassistant.helpers import area_registry as ar, entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.home_panel.const import CONF_ACCESS_KEY, CONF_URL, DOMAIN
-from support import DEVICE_ID, TOKEN, metadata
+from support import DEVICE_ID, TOKEN, capability_document, metadata, response
 
 ROOT = Path(__file__).resolve().parents[2]
 MANAGED_BROWSER = os.environ.get("HA_BROWSER_MANAGED_PLAYWRIGHT") == "1"
@@ -23,6 +23,18 @@ MANAGED_BROWSER = os.environ.get("HA_BROWSER_MANAGED_PLAYWRIGHT") == "1"
                     reason="Node, distro Playwright and Chromium required for browser acceptance")
 async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, panel):
     assert await async_setup_component(hass, "frontend", {})
+
+    def light_capability(_method, suffix, result):
+        if suffix != "capabilities":
+            return result
+        caps = capability_document(panel.state, readings=True)
+        caps["runtime"]["preview_compiled"] = True
+        caps["validation"]["read_only_light"] = {"entity":"light.bedroom_corner_light",
+            "min_color_temperature":2000, "max_color_temperature":7042}
+        caps["features"].extend(["light-readback-write.v1", "light-runtime-source.v1"])
+        return response(caps)
+
+    panel.change = light_capability
     # Preserve non-canonical whitespace and CRLF in the export/download round trip.
     panel.documents["active"] = b" \r\n" + panel.documents["active"] + b"\r\n"
     panel.state["active"] = metadata(panel.documents["active"])
@@ -49,6 +61,9 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
     hass.states.async_set("sensor.bedroom_humidity", "unavailable", {"friendly_name":"Bedroom humidity",
         "unit_of_measurement":"%", "device_class":"humidity"})
     hass.states.async_set("binary_sensor.plug_problem", "on", {"friendly_name":"Plug fault", "device_class":"problem"})
+    hass.states.async_set("light.test_light_group", "on", {"friendly_name":"Test Light Group",
+        "supported_color_modes":["rgb", "color_temp"], "min_color_temp_kelvin":1700, "max_color_temp_kelvin":6500})
+    hass.states.async_set("light.dim_only", "on", {"friendly_name":"Dim only", "supported_color_modes":["brightness"]})
     unloaded = MockConfigEntry(domain=DOMAIN, title='<img src=x onerror="window.injected=1">',
                                unique_id="unloaded-preview", data={})
     unloaded.add_to_hass(hass)
