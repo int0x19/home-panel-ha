@@ -156,9 +156,11 @@ passed CI, and HA 0.1.7 passed main and tag package, hassfest and Marketplace
 checks. The [published 0.1.7 release](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.7)
 serves the exact tested ZIPs and checksums without authentication. After
 the operator upgraded and restarted working HA, all four installed
-frontend assets matched the published ZIP. Active 89, Backup 88 and 94
-subscriptions were preserved. Next verify Active import, light selection
-and Validate in the working admin session, without applying a layout.
+frontend assets matched the published ZIP. The operator confirmed the
+installed-editor import, selection and Validate without sending. Exact
+Active 89, Backup 88 and 94 subscriptions were independently confirmed
+afterward. Next check a bounded multi-light subscription budget and
+mixed-room layout on Linux before expanding the editor's one-light cap.
 
 ## Candidate Maintenance (2026-11-18)
 
