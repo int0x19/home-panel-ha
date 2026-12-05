@@ -167,9 +167,11 @@ five subscriptions for one alternate source, with independent reconnect
 and recovery. The shared primary screen now renders both sources on Linux,
 with visible-only tiles and stable memory across repeated navigation. The
 internal opt-in also passed Linux flash validation, exact export, real-frame
-trial confirmation and rollback. Next compare a test ESP32 image with the
-pinned build's resource baseline before a physical trial. The generated
-production flash gate and HA capabilities remain unchanged.
+trial confirmation and rollback. The pinned ESP32 lab build now matches the
+archived static memory and partition table, with a 624 B OTA size increase.
+Next preflight the panel and measure runtime memory using a separately
+approved lab OTA. The generated production flash gate and HA capabilities
+remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
 
