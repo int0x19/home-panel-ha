@@ -162,8 +162,11 @@ Active 89, Backup 88 and 94 subscriptions were independently confirmed
 afterward. Linux rendered two RGB/Kelvin sources in a mixed room and shared
 one source across rooms; two different new IDs would need ten Native API
 records. The shipped editor and device still accept one light placement.
-Next prove a bounded native adapter with one compiled and one alternate
-source on Linux before widening HA capabilities.
+The Linux native adapter now reuses the compiled imports and adds exactly
+five subscriptions for one alternate source, with independent reconnect
+and recovery. Next verify the shared primary renderer with both sources and
+bounded visible views on Linux. The flash gate and HA capabilities remain
+unchanged.
 
 ## Candidate Maintenance (2026-11-18)
 
