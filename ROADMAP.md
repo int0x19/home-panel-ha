@@ -159,8 +159,11 @@ the operator upgraded and restarted working HA, all four installed
 frontend assets matched the published ZIP. The operator confirmed the
 installed-editor import, selection and Validate without sending. Exact
 Active 89, Backup 88 and 94 subscriptions were independently confirmed
-afterward. Next check a bounded multi-light subscription budget and
-mixed-room layout on Linux before expanding the editor's one-light cap.
+afterward. Linux rendered two RGB/Kelvin sources in a mixed room and shared
+one source across rooms; two different new IDs would need ten Native API
+records. The shipped editor and device still accept one light placement.
+Next prove a bounded native adapter with one compiled and one alternate
+source on Linux before widening HA capabilities.
 
 ## Candidate Maintenance (2026-11-18)
 
