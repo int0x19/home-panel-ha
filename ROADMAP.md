@@ -147,9 +147,13 @@ stayed hidden, and generation 118 and Backup 86 were preserved. One
 authorized OTA then installed the new capability. The actual packaged
 Chromium editor used an isolated HA catalog fixture to select the group;
 the resulting r88 passed the HA model check and Validate on the physical
-panel. Active 87, Backup 86 and 94 subscriptions remained unchanged. Next
-perform approved Send and separate Apply, verify the rendered tile, and
-restore the previous layout. Working HA has not been updated or published.
+panel. Active 87, Backup 86 and 94 subscriptions remained unchanged. The
+approved follow-up used the packaged editor's Send and separate Apply.
+The panel confirmed exact Active 88 with Backup 87, and its screen showed
+the group's live off state with 99 subscriptions. The previous layout
+is restored as revision 89 with 94 subscriptions. Next publish the
+pinned Core source, verify HA 0.1.7 CI and release the verified ZIP; working
+HA has not been upgraded.
 
 ## Candidate Maintenance (2026-11-18)
 
