@@ -176,8 +176,10 @@ without writes or new subscriptions. One authorized Send saved exact
 Candidate r90 without modifying Active/Backup or restarting. The separately
 approved Apply confirmed Active r90 and Backup r89, both light tiles with
 live Off readback, and the expected 99 subscriptions. Physical readback
-showed the operator's blue at 36% on the alternate while the neighboring
-compiled tile stayed unchanged. Next check RGB-to-Kelvin readback.
+showed the operator's blue at 36% and the transition to 1700 K at the same
+brightness on the alternate while the neighboring compiled tile stayed
+unchanged. Next decide whether to keep or restore the lab layout, then
+prepare capability-gated authoring for the accepted pair.
 The generated production flash gate and HA capabilities remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
