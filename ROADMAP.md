@@ -171,7 +171,9 @@ trial confirmation and rollback. The pinned ESP32 lab build now matches the
 archived static memory and partition table, with a 624 B OTA size increase.
 The lab image is now running on the panel. Exact Active 89, Backup 88 and
 94 subscriptions were preserved; the runtime memory check used the existing
-single-light layout. Next Validate a two-light draft without Send or Apply.
+single-light layout. The lab image accepted a two-light draft in Validate
+without writes or new subscriptions. Next Send the exact draft and verify
+the Candidate export only with separate approval; Apply remains separate.
 The generated production flash gate and HA capabilities remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
