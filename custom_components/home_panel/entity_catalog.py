@@ -7,26 +7,43 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
+from ._core import JsonLightInventory, ProtocolError
+
 ACTION_DOMAINS = ("script", "scene", "button", "input_button")
 CATALOG_DOMAINS = {"action": ACTION_DOMAINS, "sensor": ("sensor",), "status": ("binary_sensor",), "light": ("light",)}
 MAX_AREAS = 256
 
 
-def _light_defaults(attributes):
+def _light_defaults(entity: str, attributes, inventory: JsonLightInventory | None):
     modes = attributes.get(LightAttribute.SUPPORTED_COLOR_MODES)
-    minimum = attributes.get(LightAttribute.MIN_COLOR_TEMP_KELVIN)
-    maximum = attributes.get(LightAttribute.MAX_COLOR_TEMP_KELVIN)
-    if (not isinstance(modes, (list, set, tuple, frozenset)) or ColorMode.COLOR_TEMP not in modes or
-            not any(mode in modes for mode in (ColorMode.RGB, ColorMode.HS, ColorMode.XY)) or
-            type(minimum) is not int or type(maximum) is not int or not 1000 <= minimum < maximum <= 40000):
+    if not isinstance(modes, (list, set, tuple, frozenset)):
         return None
-    return {"min_color_temperature": minimum, "max_color_temperature": maximum}
+    temperature = ColorMode.COLOR_TEMP in modes
+    rgb = any(mode in modes for mode in (ColorMode.RGB, ColorMode.HS, ColorMode.XY))
+    profile = ("rgb_color_temp" if rgb and temperature else "rgb" if rgb else "color_temp" if temperature else
+               "dimmer" if ColorMode.BRIGHTNESS in modes else None)
+    if profile is None:
+        return None
+    fields = {"min_color_temperature": attributes.get(LightAttribute.MIN_COLOR_TEMP_KELVIN),
+              "max_color_temperature": attributes.get(LightAttribute.MAX_COLOR_TEMP_KELVIN)} if temperature else {}
+    if inventory is None:
+        if (profile != "rgb_color_temp" or not all(type(bound) is int for bound in fields.values()) or
+                not 1000 <= fields["min_color_temperature"] < fields["max_color_temperature"] <= 40000):
+            return None
+        return fields
+    defaults = {"light_type": profile, **fields}
+    try:
+        inventory.profile({"entity": entity, **defaults})
+    except ProtocolError:
+        return None
+    return defaults
 
 
 @callback
 def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "", area_id: str | None = "",
                   query: str = "", include_inactive: bool = False, offset: int = 0,
-                  limit: int = 25, compiled_light: dict | None = None) -> dict:
+                  limit: int = 25, compiled_light: dict | None = None,
+                  json_lights: JsonLightInventory | None = None) -> dict:
     """Return only display metadata, never arbitrary state attributes or services.
 
     Empty area means all areas; None means no effective area. Each explicit
@@ -50,7 +67,7 @@ def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "
             if compiled_light and entity_id == compiled_light["entity"]:
                 light_defaults = {key: value for key, value in compiled_light.items() if key != "entity"}
             else:
-                light_defaults = _light_defaults(state.attributes if state else {})
+                light_defaults = _light_defaults(entity_id, state.attributes if state else {}, json_lights)
             if light_defaults is None:
                 continue
         disabled = entry is not None and entry.disabled_by is not None

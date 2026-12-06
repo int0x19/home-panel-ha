@@ -149,6 +149,44 @@ async def test_runtime_light_catalog_and_send_share_the_opt_in(ws, entry, panel,
     assert not any(path.endswith("/apply") for _, path, *_ in panel.calls)
 
 
+async def test_json_light_catalog_and_four_source_send(ws, entry, panel, hass):
+    white = {"min_color_temp_kelvin": 2000, "max_color_temp_kelvin": 6536}
+    for name, modes, attributes in (
+        ("mirror", ["color_temp"], white), ("dimmer", ["brightness"], {}), ("rgb", ["xy"], {}),
+        ("combined", ["color_temp", "hs"], white), ("out_of_range", ["color_temp"], {**white, "min_color_temp_kelvin": 999}),
+        ("unsupported", ["rgbw"], {}), ("relay", ["onoff"], {}),
+    ):
+        hass.states.async_set(f"light.{name}", "off", {"supported_color_modes": modes, **attributes})
+
+    def capabilities(_method, suffix, result):
+        return response(capability_document(panel.state, json_lights=True)) if suffix == "capabilities" else result
+
+    panel.change = capabilities
+    imported = (await command(ws, entry, "import", source="active"))["result"]
+    assert imported["capabilities"]["validation"]["json_lights"]["max_sources"] == 4
+    assert "read_only_light" not in imported["capabilities"]["validation"]
+    reply = await command(ws, entry, "entities", scope="light")
+    assert reply["success"]
+    items = {row["entity_id"]: row["defaults"] for row in reply["result"]["items"]}
+    assert items == {
+        "light.mirror": {"light_type": "color_temp", "min_color_temperature": 2000, "max_color_temperature": 6536},
+        "light.combined": {"light_type": "rgb_color_temp", "min_color_temperature": 2000, "max_color_temperature": 6536},
+        "light.dimmer": {"light_type": "dimmer"}, "light.rgb": {"light_type": "rgb"},
+    }
+    doc = json.loads(imported["document"])
+    doc["revision"] += 1
+    doc["requires"] = sorted({*doc["requires"], "widget.light"})
+    room = next(room for room in doc["rooms"] if room.get("kind") != "actions")
+    room["widgets"].extend({"id": entity.split(".")[1], "type": "light",
+                             "settings": {"entity": entity, "name": entity, **profile}}
+                            for entity, profile in items.items())
+    token = imported["import_id"]
+    checked = (await command(ws, entry, "validate", document=json.dumps(doc), import_id=token))["result"]
+    assert checked["validation"]["valid"]
+    sent = await command(ws, entry, "send", document=checked["candidate_document"], import_id=token)
+    assert sent["success"] and panel.documents["candidate"] == checked["candidate_document"].encode()
+    assert not sent["result"]["candidate"]["applied"] and not any(path.endswith("/apply") for _, path, *_ in panel.calls)
+
 async def test_second_tab_import_invalidates_previous_baseline(ws, entry, panel, connect_ws):
     token, document = await prepare(ws, entry)
     other = await connect_ws()

@@ -17,7 +17,7 @@ model = import_module(_package.__name__ + ".runtime_model.panel_runtime")
 encode_document = import_module(_package.__name__ + ".json_codec").encode_document
 AiohttpTransport = import_module(_package.__name__ + ".aiohttp_transport").AiohttpTransport
 asset_path = _package.asset_path
-for _name in ("MAX_DOCUMENT_BYTES", "MAX_METADATA_BYTES", "boolean", "device_identifier",
+for _name in ("MAX_DOCUMENT_BYTES", "MAX_METADATA_BYTES", "JsonLightInventory", "boolean", "device_identifier",
               "digest", "integer", "json_object", "names"):
     globals()[_name] = getattr(protocol, _name)
 for _name in ("BackendBusy", "BackendClosed", "InvalidImport", "InvalidInput", "ReadConflict", "RefreshRequired",

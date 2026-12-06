@@ -21,12 +21,15 @@ MANAGED_BROWSER = os.environ.get("HA_BROWSER_MANAGED_PLAYWRIGHT") == "1"
 
 @pytest.mark.skipif(not shutil.which("node") or (not MANAGED_BROWSER and not Path("/usr/bin/chromium").exists()),
                     reason="Node, distro Playwright and Chromium required for browser acceptance")
-async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, panel):
+@pytest.mark.parametrize("json_lights", [False, True], ids=["legacy", "json-lights"])
+async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, panel, json_lights):
     assert await async_setup_component(hass, "frontend", {})
 
     def light_capability(_method, suffix, result):
         if suffix != "capabilities":
             return result
+        if json_lights:
+            return response(capability_document(panel.state, json_lights=True))
         caps = capability_document(panel.state, readings=True)
         caps["runtime"]["preview_compiled"] = True
         caps["validation"]["read_only_light"] = {"entity":"light.bedroom_corner_light",
@@ -68,6 +71,10 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
     hass.states.async_set("light.dim_only", "on", {"friendly_name":"Dim only", "supported_color_modes":["brightness"]})
     hass.states.async_set("light.third", "off", {"friendly_name":"Third light",
         "supported_color_modes":["rgb", "color_temp"], "min_color_temp_kelvin":1700, "max_color_temp_kelvin":6500})
+    if json_lights:
+        hass.states.async_set("light.white_only", "off", {"friendly_name":"Mirror Light",
+            "supported_color_modes":["color_temp"], "min_color_temp_kelvin":2000, "max_color_temp_kelvin":6536})
+        hass.states.async_set("light.rgb_only", "off", {"friendly_name":"RGB light", "supported_color_modes":["xy"]})
     unloaded = MockConfigEntry(domain=DOMAIN, title='<img src=x onerror="window.injected=1">',
                                unique_id="unloaded-preview", data={})
     unloaded.add_to_hass(hass)
@@ -81,6 +88,7 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
         env={**os.environ, "HA_BROWSER_ORIGIN": str(client.make_url("/")).rstrip("/"),
              "HA_BROWSER_TOKEN": hass_access_token, "HA_BROWSER_ENTRY": entry.entry_id,
              "HA_BROWSER_UNLOADED": unloaded.entry_id,
+             "HA_BROWSER_JSON_LIGHTS": "1" if json_lights else "0",
              "PLANT_SETTINGS_DISTRO_PLAYWRIGHT": "0" if MANAGED_BROWSER else "1"},
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
     try:

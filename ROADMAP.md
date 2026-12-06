@@ -187,6 +187,15 @@ and Marketplace bundles are ready, but nothing is published or installed.
 Next pair the marker-enabled firmware with this bundle for device acceptance.
 The generated production flash gate and HA capabilities remain unchanged.
 
+Development HA 0.1.8 now pins Core 0.1.8 and recognizes the independent
+System-only `light-json-sources.v1` inventory. The catalog uses HA color
+modes and Kelvin bounds for dimmer, white-temperature, RGB and combined
+profiles; the draft preserves placement IDs on moves and enforces the
+negotiated source and binding limits. Legacy compiled profiles still use
+their original checks. All 273 HA 2026.11 tests pass, including Chromium on
+both profiles. This is local source preparation, not a firmware upload,
+integration installation, or release.
+
 ## Candidate Maintenance (2026-11-18)
 
 Import **Candidate** and choose **Remove candidate** to clear the staged slot.

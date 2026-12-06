@@ -98,21 +98,22 @@ firmware keeps its exact compiled profile. Send and the separate Apply
 retain their existing checks and explicit confirmation. No light control
 or unrestricted placement is enabled.
 
-Development 0.1.8 also honors `light-mixed-sources.v1`: a compiled light
-and one alternate can share a room. Existing sources may be repeated in
-other rooms. The catalog keeps its existing scope and disables choices
-that would exceed the panel's limit. Panels without the marker keep the
-one-placement workflow.
+Development 0.1.8 also honors `light-mixed-sources.v1` (compiled light plus
+one alternate) and `light-json-sources.v1` (up to four independent sources
+on System-only firmware). The latter selects dimmer, white temperature,
+RGB and combined profiles using HA's supported color modes. Repeats across
+rooms share one source limit and must keep its profile. Existing panels keep
+their advertised limits. This only edits the layout, not the light state.
 
 Use Python >=3.14.2 for HA 2026.11, separately from the firmware ESPHome environment:
 
 ```sh
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
-make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.7-py3-none-any.whl
-make test CORE_WHEEL=/path/to/home_panel_core-0.1.7-py3-none-any.whl
-make release CORE_WHEEL=/path/to/home_panel_core-0.1.7-py3-none-any.whl
-make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.7-py3-none-any.whl
+make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
+make test CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
+make release CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
+make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
 ```
 
 The tests use actual HA 2026.11 fixtures, synthetic transport and temporary
@@ -126,7 +127,7 @@ Chromium. The same path is available locally with Node >=20:
 ```sh
 npm ci
 npx playwright install --with-deps chromium
-HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.7-py3-none-any.whl
+HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
 ```
 
 After installing npm dependencies, use this managed-browser mode; the distro

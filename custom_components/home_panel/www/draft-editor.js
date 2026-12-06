@@ -546,11 +546,12 @@ class HomePanelDraft extends HTMLElement {
   }
   _openLight(id) {
     if (!this._canLeave() || !this._draft || this._capsChanged()) return;
-    const light = readOnlyLight(this._caps), room = this._draft.rooms.find(r => r.id === this._room);
-    if (!light || !editableRoom(room, this._caps) || room.kind === 'actions') return;
-    const settings = id ? room.widgets.find(w => w.id === id)?.settings : null;
+    const room = this._draft.rooms.find(r => r.id === this._room);
+    if (!editableRoom(room, this._caps) || room.kind === 'actions') return;
+    const widget = id ? room.widgets.find(w => w.id === id) : null;
+    const settings = widget?.settings;
     const addition = id ? null : lightAddition(this._draft, room, this._caps);
-    if (id ? !settings : !addition) return;
+    if (id ? !editableLight(widget, this._caps) : !addition) return;
     const {name, ...current} = settings || {};
     const source = settings ? current : addition.source;
     this._lightSource = source;
@@ -643,8 +644,10 @@ class HomePanelDraft extends HTMLElement {
       description.textContent = [item.entity_id, item.area_name, item.disabled && this.t('disabled'), item.hidden && this.t('hidden'),
         item.availability !== 'available' && this.t({missing:'missingState', unavailable:'unavailable', unknown:'unknown'}[item.availability])].filter(Boolean).join(' \u00b7 ');
       text.append(name, description); button.append(icon, text);
-      const source = this._entityKind === 'light' ? {entity:item.entity_id, light_type:'rgb_color_temp',
-        min_color_temperature:item.defaults?.min_color_temperature, max_color_temperature:item.defaults?.max_color_temperature} : null;
+      const defaults = item.defaults || {};
+      const source = this._entityKind === 'light' ? {entity:item.entity_id, light_type:defaults.light_type || 'rgb_color_temp',
+        ...('min_color_temperature' in defaults && {min_color_temperature:defaults.min_color_temperature}),
+        ...('max_color_temperature' in defaults && {max_color_temperature:defaults.max_color_temperature})} : null;
       if (source) button.dataset.blocked = String(!this._lightFits(source));
       button.onclick = () => {
         if (this._context.busy || this._editing === null || this._capsChanged()) return;
@@ -732,7 +735,7 @@ class HomePanelDraft extends HTMLElement {
       this.$('draft-add-' + kind).hidden = kind === 'status' && !supportsReading(kind, this._caps);
       this.$('draft-add-' + kind).disabled ||= opaque || room.kind === 'actions' || !supportsReading(kind, this._caps) || full;
     }
-    const light = readOnlyLight(this._caps), addLight = this.$('draft-add-light');
+    const light = readOnlyLight(this._caps) || supportsRuntimeLightSource(this._caps), addLight = this.$('draft-add-light');
     const addition = !opaque && light ? lightAddition(this._draft, room, this._caps) : null;
     addLight.hidden = !light;
     addLight.disabled = blocked || this._fields || formOpen || this._capsChanged() || full || !addition ||

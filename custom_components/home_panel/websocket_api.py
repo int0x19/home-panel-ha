@@ -49,8 +49,9 @@ def _snapshot(entry: PanelConfigEntry, value: RuntimeSnapshot) -> dict[str, Any]
     """Allowlist fields: never serialize config entry/client/status objects wholesale."""
     state, caps = value.status, value.capabilities
     validation = asdict(caps.validation)
-    if validation.get("read_only_light") is None:
-        validation.pop("read_only_light", None)
+    for key in ("read_only_light", "json_lights"):
+        if validation.get(key) is None:
+            validation.pop(key, None)
     return {
         "version": 1,
         "entry_id": entry.entry_id,
@@ -229,14 +230,17 @@ def ws_entities(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         connection.send_error(msg["id"], "panel_unavailable", "Panel configuration not found")
         return
     compiled_light = None
+    json_lights = None
     if msg["scope"] == "light":
         loaded = _entry(hass, msg["entry_id"])
         snapshot = loaded.runtime_data.data if loaded is not None else None
-        if snapshot is None or not snapshot.capabilities.runtime_light_source:
+        if snapshot is None or not (snapshot.capabilities.runtime_light_source or snapshot.capabilities.validation.json_lights):
             connection.send_error(msg["id"], "unsupported_light_source", "Runtime light selection is unavailable")
             return
-        compiled_light = asdict(snapshot.capabilities.validation.read_only_light)
-    connection.send_result(msg["id"], async_catalog(hass, compiled_light=compiled_light, **{
+        json_lights = snapshot.capabilities.validation.json_lights
+        if json_lights is None:
+            compiled_light = asdict(snapshot.capabilities.validation.read_only_light)
+    connection.send_result(msg["id"], async_catalog(hass, compiled_light=compiled_light, json_lights=json_lights, **{
         key: msg[key] for key in ("scope", "domain", "area_id", "query", "include_inactive", "offset", "limit")}))
 
 
