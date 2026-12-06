@@ -59,6 +59,13 @@ the marker to JSON document features. HA 0.1.7 filters its existing admin
 catalog with HA's RGB/HS/XY plus color-temperature capabilities and uses
 only the Kelvin range as defaults. Picking a light has no device I/O.
 
+Core 0.1.7 and development HA 0.1.8 honor `light-mixed-sources.v1` only
+alongside the previous write and runtime-source markers. They accept the
+compiled profile plus one alternate, with identical profiles for repeats
+on separate room pages. The shared draft editor and guarded backend enforce
+the same source ceiling; the firmware remains authoritative at Validate.
+The marker is not a JSON requirement or permission to dispatch actions.
+
 The Send checkpoint advanced to core functional commit
 `7d8189d10c3fa464c18306965fcd9d43b0c5e705`, still unpublished development 0.1.2.
 Its explicit `send_candidate` validates canonical JSON against negotiated limits,

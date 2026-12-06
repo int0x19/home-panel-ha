@@ -61,9 +61,13 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
     hass.states.async_set("sensor.bedroom_humidity", "unavailable", {"friendly_name":"Bedroom humidity",
         "unit_of_measurement":"%", "device_class":"humidity"})
     hass.states.async_set("binary_sensor.plug_problem", "on", {"friendly_name":"Plug fault", "device_class":"problem"})
+    hass.states.async_set("light.bedroom_corner_light", "off", {"friendly_name":"Corner Light",
+        "supported_color_modes":["rgb", "color_temp"], "min_color_temp_kelvin":2000, "max_color_temp_kelvin":7042})
     hass.states.async_set("light.test_light_group", "on", {"friendly_name":"Test Light Group",
         "supported_color_modes":["rgb", "color_temp"], "min_color_temp_kelvin":1700, "max_color_temp_kelvin":6500})
     hass.states.async_set("light.dim_only", "on", {"friendly_name":"Dim only", "supported_color_modes":["brightness"]})
+    hass.states.async_set("light.third", "off", {"friendly_name":"Third light",
+        "supported_color_modes":["rgb", "color_temp"], "min_color_temp_kelvin":1700, "max_color_temp_kelvin":6500})
     unloaded = MockConfigEntry(domain=DOMAIN, title='<img src=x onerror="window.injected=1">',
                                unique_id="unloaded-preview", data={})
     unloaded.add_to_hass(hass)

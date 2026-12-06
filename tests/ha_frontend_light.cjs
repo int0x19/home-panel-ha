@@ -101,5 +101,46 @@ module.exports = async function testLight(page, output) {
   assert.deepEqual(selected.settings, {name:'Test Light Group', entity:'light.test_light_group',
     light_type:'rgb_color_temp', min_color_temperature:1700, max_color_temperature:6500});
   assert.deepEqual(await page.evaluate(start => harness.calls.slice(start).map(c => c.scope), before), ['light']);
-  await page.evaluate(() => harness.element.$('draft-editor').clear());
+  assert.equal(await page.locator('#draft-add-light').isDisabled(), true, 'Legacy panel keeps one placement');
+  await page.evaluate(() => {
+    const panel = harness.element, editor = panel.$('draft-editor');
+    panel._legacyLightCaps = structuredClone(panel._status.capabilities);
+    panel._status.capabilities.features.push('light-mixed-sources.v1');
+    editor.clear(); panel._update(); editor.begin(panel._original, panel._status.capabilities, 80);
+  });
+  await page.locator('#draft-add-light').click();
+  await page.locator('#draft-update-light').click();
+  await page.locator('#draft-add-light').click();
+  assert.equal(await page.locator('#draft-light-entity').inputValue(), '');
+  assert.equal(await page.locator('#draft-update-light').isDisabled(), true);
+  await page.locator('#draft-choose-light').click();
+  assert.equal(await page.locator('[data-entity="light.bedroom_corner_light"]').isDisabled(), true);
+  await page.locator('[data-entity="light.test_light_group"]').click();
+  assert.equal(await page.locator('#draft-light-entity').inputValue(), 'light.test_light_group');
+  await page.locator('#draft-update-light').click();
+  const pair = await document();
+  assert.deepEqual(pair.rooms[0].widgets.filter(w => w.type === 'light').map(w => w.settings.entity),
+    ['light.bedroom_corner_light', 'light.test_light_group']);
+  assert.ok(!pair.requires.includes('light-mixed-sources.v1'));
+  assert.equal(await page.locator('#draft-add-light').isDisabled(), true);
+  await page.locator('#draft-model-check').click(); await idle();
+  assert.match(await page.locator('#draft-model-status').textContent(), /Valid model/);
+  await page.locator('#draft-room').selectOption('empty');
+  await page.locator('#draft-add-light').click();
+  assert.equal(await page.locator('#draft-light-entity').inputValue(), 'light.bedroom_corner_light');
+  await page.locator('#draft-choose-light').click();
+  assert.equal(await page.locator('[data-entity="light.third"]').isDisabled(), true);
+  await page.locator('#entity-cancel').click();
+  await page.locator('#draft-update-light').click();
+  assert.equal((await document()).rooms.find(r => r.id === 'empty').widgets.at(-1).settings.entity, 'light.bedroom_corner_light');
+  await page.locator('#draft-room').selectOption('room');
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({width, height:900});
+    await page.locator('#draft-widgets').screenshot({path:path.join(output, 'mixed-light-widgets-' + width + '.png')});
+  }
+  await page.evaluate(() => {
+    const panel = harness.element;
+    panel._status.capabilities = panel._legacyLightCaps; delete panel._legacyLightCaps;
+    panel.$('draft-editor').clear(); panel._update();
+  });
 };

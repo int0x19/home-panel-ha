@@ -180,9 +180,11 @@ showed the operator's blue at 36% and the transition to 1700 K at the same
 brightness on the alternate while the neighboring compiled tile stayed
 unchanged. The lab layout stays on r90. The firmware generator and
 development Core 0.1.7 now negotiate a separate `light-mixed-sources.v1`
-marker for the compiled source plus one alternate. The shipped editor and
-its exact 0.1.6 pin are unchanged. Next add the shared draft rules and
-picker controls and verify legacy and new panels before updating the bundle.
+marker for the compiled source plus one alternate. Development HA 0.1.8
+uses the exact Core 0.1.7 pin; the real-HA Chromium test passed the legacy
+limit, mixed selection, a repeat and a rejected third source. Local manual
+and Marketplace bundles are ready, but nothing is published or installed.
+Next pair the marker-enabled firmware with this bundle for device acceptance.
 The generated production flash gate and HA capabilities remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)

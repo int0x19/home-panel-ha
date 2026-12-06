@@ -1,4 +1,4 @@
-import {DraftError, editDraft, identity, nextRevision, normalizedDraft, actionCapacity, editableAction, editableReading, editableRoom, roomPlan, assertDraftBudget, supportsReading, readOnlyLight, editableLight, supportsDraftWrite, supportsRuntimeLightSource} from './runtime-draft.mjs';
+import {DraftError, editDraft, identity, nextRevision, normalizedDraft, actionCapacity, editableAction, editableReading, editableRoom, roomPlan, assertDraftBudget, supportsReading, readOnlyLight, editableLight, supportsDraftWrite, supportsRuntimeLightSource, lightAddition, lightSourceFits} from './runtime-draft.mjs';
 
 const labels = {
   en: {empty:'No local draft', room:'Room', addRoom:'Add room', up:'Move up', down:'Move down', delete:'Delete',
@@ -208,6 +208,7 @@ class HomePanelDraft extends HTMLElement {
     this.$('draft-cancel-light').onclick = () => { if (this._canLeave()) { this._editing = null; this._fields = false; this._render(); } };
     this.$('draft-light-form').onsubmit = event => {
       event.preventDefault();
+      if (!this._lightFits(this._lightSource)) return;
       this._edit({type:'put_light', room:this._room, previous:this._editing || null, id:identity('light'),
         target:this.$('draft-light-target').value, name:this.$('draft-light-name').value.trim(),
         ...(supportsRuntimeLightSource(this._caps) ? {source:this._lightSource} : {})});
@@ -547,17 +548,26 @@ class HomePanelDraft extends HTMLElement {
     if (!this._canLeave() || !this._draft || this._capsChanged()) return;
     const light = readOnlyLight(this._caps), room = this._draft.rooms.find(r => r.id === this._room);
     if (!light || !editableRoom(room, this._caps) || room.kind === 'actions') return;
-    const settings = id ? room.widgets.find(w => w.id === id).settings : null;
-    const {name, ...source} = settings || light;
+    const settings = id ? room.widgets.find(w => w.id === id)?.settings : null;
+    const addition = id ? null : lightAddition(this._draft, room, this._caps);
+    if (id ? !settings : !addition) return;
+    const {name, ...current} = settings || {};
+    const source = settings ? current : addition.source;
     this._lightSource = source;
     this._editing = id || ''; this._editingKind = 'light'; this._fields = false;
-    this.$('draft-light-name').value = name || this._entityStates?.[source.entity]?.attributes?.friendly_name || source.entity;
-    this.$('draft-light-entity').value = source.entity;
+    this.$('draft-light-name').value = name || this._entityStates?.[source?.entity]?.attributes?.friendly_name || source?.entity || '';
+    this.$('draft-light-entity').value = source?.entity || '';
     this.$('draft-light-target').replaceChildren(...this._draft.rooms.filter(r => r.kind !== 'actions' && editableRoom(r, this._caps)).map(r => new Option(r.name, r.id)));
     this.$('draft-light-target').value = room.id;
     this.$('draft-action-form').hidden = this.$('draft-sensor-form').hidden = true;
     this.$('draft-light-form').hidden = false;
     this._controls(); this.$('draft-light-name').focus();
+  }
+  _lightFits(source) {
+    if (!this._draft || this._editingKind !== 'light' || this._editing === null) return false;
+    const target = this._draft.rooms.find(r => r.id === this.$('draft-light-target').value);
+    const previous = this._draft.rooms.find(r => r.id === this._room)?.widgets.find(w => w.id === this._editing);
+    return lightSourceFits(this._draft, this._caps, target, source, previous);
   }
   _sensorGroups(selected) {
     const room = this._draft.rooms.find(r => r.id === this.$('draft-sensor-target').value);
@@ -633,14 +643,14 @@ class HomePanelDraft extends HTMLElement {
       description.textContent = [item.entity_id, item.area_name, item.disabled && this.t('disabled'), item.hidden && this.t('hidden'),
         item.availability !== 'available' && this.t({missing:'missingState', unavailable:'unavailable', unknown:'unknown'}[item.availability])].filter(Boolean).join(' \u00b7 ');
       text.append(name, description); button.append(icon, text);
+      const source = this._entityKind === 'light' ? {entity:item.entity_id, light_type:'rgb_color_temp',
+        min_color_temperature:item.defaults?.min_color_temperature, max_color_temperature:item.defaults?.max_color_temperature} : null;
+      if (source) button.dataset.blocked = String(!this._lightFits(source));
       button.onclick = () => {
         if (this._context.busy || this._editing === null || this._capsChanged()) return;
         if (this._entityKind === 'light') {
-          if (this._editingKind !== 'light') return;
-          const source = {entity:item.entity_id, light_type:'rgb_color_temp',
-            min_color_temperature:item.defaults?.min_color_temperature, max_color_temperature:item.defaults?.max_color_temperature};
-          if (!editableLight({type:'light', settings:{...source, name:'Light'}}, this._caps)) return;
-          const input = this.$('draft-light-name'), old = this._lightSource.entity;
+          if (!this._lightFits(source)) return;
+          const input = this.$('draft-light-name'), old = this._lightSource?.entity;
           const previousDefault = this._entityStates?.[old]?.attributes?.friendly_name || old;
           if (!input.value.trim() || (!this._editing && input.value === previousDefault)) input.value = item.name;
           this._lightSource = source;
@@ -672,7 +682,7 @@ class HomePanelDraft extends HTMLElement {
     this.$('entity-previous').disabled = pending || !result || result.offset === 0;
     this.$('entity-next').disabled = pending || result?.next_offset == null;
     for (const control of this.$('entity-search-form').querySelectorAll('input, select, button')) control.disabled = pending;
-    for (const button of this.$('entity-results').querySelectorAll('button')) button.disabled = pending;
+    for (const button of this.$('entity-results').querySelectorAll('button')) button.disabled = pending || button.dataset.blocked === 'true';
     this.$('entity-cancel').disabled = false;
   }
   _controls() {
@@ -723,9 +733,10 @@ class HomePanelDraft extends HTMLElement {
       this.$('draft-add-' + kind).disabled ||= opaque || room.kind === 'actions' || !supportsReading(kind, this._caps) || full;
     }
     const light = readOnlyLight(this._caps), addLight = this.$('draft-add-light');
+    const addition = !opaque && light ? lightAddition(this._draft, room, this._caps) : null;
     addLight.hidden = !light;
-    addLight.disabled = blocked || this._fields || formOpen || this._capsChanged() || opaque || room.kind === 'actions' ||
-      !light || full || this._draft.rooms.some(r => r.widgets.some(w => w.type === 'light'));
+    addLight.disabled = blocked || this._fields || formOpen || this._capsChanged() || full || !addition ||
+      (!addition.source && !this._context.storageOnline);
     this.$('draft-update-room').disabled = blocked || !this._fields || formOpen || this._capsChanged(); this.$('draft-cancel-room').disabled = blocked || !this._fields || formOpen;
     this.$('draft-room-name').disabled = blocked || formOpen || this._capsChanged(); this.$('draft-room-kind').disabled = blocked || formOpen || !!opaque || this._capsChanged();
     this.$('draft-room-kind').querySelector('[value="actions"]').disabled = readings || !this._caps.features.includes('action-pages.v1');
@@ -744,7 +755,7 @@ class HomePanelDraft extends HTMLElement {
     this.$('draft-export').disabled = blocked || this._fields || formOpen;
     this.$('draft-update-action').disabled = blocked || this._capsChanged();
     this.$('draft-update-sensor').disabled = blocked || this._capsChanged();
-    this.$('draft-update-light').disabled = blocked || this._capsChanged();
+    this.$('draft-update-light').disabled = blocked || this._capsChanged() || !this._lightFits(this._lightSource);
     this.$('draft-choose-light').hidden = !supportsRuntimeLightSource(this._caps);
     this.$('draft-choose-light').disabled = blocked || !this._context.storageOnline || this._capsChanged();
     this.$('draft-choose-sensor').disabled = blocked || !this._context.storageOnline || this._capsChanged();
