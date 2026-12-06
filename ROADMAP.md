@@ -173,9 +173,10 @@ The lab image is now running on the panel. Exact Active 89, Backup 88 and
 94 subscriptions were preserved; the runtime memory check used the existing
 single-light layout. The lab image accepted a two-light draft in Validate
 without writes or new subscriptions. One authorized Send saved exact
-Candidate r90 without modifying Active/Backup or restarting. Next confirm
-the candidate and measure the two-light layout after a separately approved
-Apply.
+Candidate r90 without modifying Active/Backup or restarting. The separately
+approved Apply confirmed Active r90 and Backup r89, both light tiles with
+live Off readback, and the expected 99 subscriptions. Next check brightness
+and color with operator-controlled light states.
 The generated production flash gate and HA capabilities remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
