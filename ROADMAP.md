@@ -178,8 +178,11 @@ approved Apply confirmed Active r90 and Backup r89, both light tiles with
 live Off readback, and the expected 99 subscriptions. Physical readback
 showed the operator's blue at 36% and the transition to 1700 K at the same
 brightness on the alternate while the neighboring compiled tile stayed
-unchanged. Next decide whether to keep or restore the lab layout, then
-prepare capability-gated authoring for the accepted pair.
+unchanged. The lab layout stays on r90. The firmware generator and
+development Core 0.1.7 now negotiate a separate `light-mixed-sources.v1`
+marker for the compiled source plus one alternate. The shipped editor and
+its exact 0.1.6 pin are unchanged. Next add the shared draft rules and
+picker controls and verify legacy and new panels before updating the bundle.
 The generated production flash gate and HA capabilities remain unchanged.
 
 ## Candidate Maintenance (2026-11-18)
