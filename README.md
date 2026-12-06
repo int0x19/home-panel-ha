@@ -13,6 +13,11 @@ submodules or handwritten copies of those implementations here.
 
 ## Installation
 
+[Version **0.1.8**](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.8)
+supports editing up to four independent read-only lights on System-only
+firmware that advertises `light-json-sources.v1`. Older firmware retains
+its advertised light limits. See the [0.1.8 release notes](docs/releases/0.1.8.md).
+
 [Version **0.1.7**](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.7)
 adds selection of one RGB/color-temperature light for a read-only tile
 when the panel declares the new capability. Older firmware retains the
@@ -43,7 +48,7 @@ this compatibility fix. Upgrade/restart HA, then retry the panel setup.
 
 Requires **Home Assistant 2026.11.0 or newer**. Marketplace installs the ZIP
 attached to a [published release](https://github.com/int0x19/home-panel-ha/releases),
-not a source branch. Select the published version **0.1.7**, not `main`
+not a source branch. Select the published version **0.1.8**, not `main`
 or a commit hash.
 See the [publication and installation checklist](docs/MARKETPLACE.md).
 
@@ -58,16 +63,15 @@ not a Home Assistant access token. Standard ESPHome integration remains in use.
 
 ### Manual Installation
 
-To rebuild a published archive, check out its tag and use the Core wheel
-matching that tag's `core-source.json`. For the 0.1.7
-archive, use a `home_panel_core-0.1.6-py3-none-any.whl` built from its pinned
-source revision.
+Download [`home-panel-ha.zip`](https://github.com/int0x19/home-panel-ha/releases/download/0.1.8/home-panel-ha.zip)
+from the release. To rebuild the 0.1.8 archive, check out its tag and use
+the Core 0.1.8 wheel built from the revision in that tag's `core-source.json`.
 
 ```sh
-python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.6-py3-none-any.whl
+python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.8-py3-none-any.whl
 ```
 
-Extract `dist/home-panel-ha.zip` into the Home Assistant configuration directory,
+Extract `home-panel-ha.zip` into the Home Assistant configuration directory,
 so the result is `config/custom_components/home_panel/`. Restart HA, then add
 **Home Panel Configuration** through Devices & Services. The archive includes
 the exact core wheel code/assets under `_vendor`; no PyPI package, extra HA
@@ -98,7 +102,7 @@ firmware keeps its exact compiled profile. Send and the separate Apply
 retain their existing checks and explicit confirmation. No light control
 or unrestricted placement is enabled.
 
-Development 0.1.8 also honors `light-mixed-sources.v1` (compiled light plus
+Version 0.1.8 also honors `light-mixed-sources.v1` (compiled light plus
 one alternate) and `light-json-sources.v1` (up to four independent sources
 on System-only firmware). The latter selects dimmer, white temperature,
 RGB and combined profiles using HA's supported color modes. Repeats across
