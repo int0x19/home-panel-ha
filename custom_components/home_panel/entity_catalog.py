@@ -10,7 +10,8 @@ from homeassistant.helpers import area_registry as ar, entity_registry as er
 from ._core import JsonLightInventory, ProtocolError
 
 ACTION_DOMAINS = ("script", "scene", "button", "input_button")
-CATALOG_DOMAINS = {"action": ACTION_DOMAINS, "sensor": ("sensor",), "status": ("binary_sensor",), "light": ("light",)}
+CATALOG_DOMAINS = {"action": ACTION_DOMAINS, "sensor": ("sensor",), "status": ("binary_sensor",), "light": ("light",),
+                   "climate": ("climate",)}
 MAX_AREAS = 256
 
 
@@ -60,6 +61,8 @@ def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "
     total = 0
     for entity_id in sorted(entries.keys() | states.keys()):
         entry, state = entries.get(entity_id), states.get(entity_id)
+        if scope == "climate" and not re.fullmatch(r"climate\.[a-z0-9_]{1,119}", entity_id):
+            continue
         light_defaults = None
         if scope == "light":
             if len(entity_id) > 127 or not re.fullmatch(r"light\.[a-z0-9_]+", entity_id):
@@ -105,6 +108,9 @@ def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "
             rows[-1]["defaults"] = defaults
         elif light_defaults is not None:
             rows[-1]["defaults"] = light_defaults
+        elif scope == "climate":
+            unit = hass.config.units.temperature_unit
+            rows[-1]["defaults"] = {"unit": str(unit)} if unit in ("\u00b0C", "\u00b0F") else {}
     area_list = sorted(areas.async_list_areas(), key=lambda area: area.id)
     return {"version": 1, "scope": scope + "_entities", "domains": list(CATALOG_DOMAINS[scope]),
             "areas": [{"id": area.id, "name": area.name[:256]} for area in area_list[:MAX_AREAS]],

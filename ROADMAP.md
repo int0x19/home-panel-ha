@@ -196,6 +196,14 @@ their original checks. All 273 HA 2026.11 tests pass, including Chromium on
 both profiles. This is local source preparation, not a firmware upload,
 integration installation, or release.
 
+Development 0.1.9 pins Core 0.1.9 and adds the climate catalog and
+read-only Room tile when the firmware advertises `climate-json-readback.v1`.
+It uses the HA display temperature unit, keeps repeat placements consistent,
+and reuses the guarded Validate, Send and Apply workflow. No climate
+actions are exposed. Installed HA and physical panel acceptance are next.
+Local HA 2026.11 checks cover both capability profiles, the climate
+catalog unit, and Chromium selection, room moves and model validation.
+
 ## Candidate Maintenance (2026-11-18)
 
 Import **Candidate** and choose **Remove candidate** to clear the staged slot.

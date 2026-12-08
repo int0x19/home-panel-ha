@@ -29,7 +29,7 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
         if suffix != "capabilities":
             return result
         if json_lights:
-            return response(capability_document(panel.state, json_lights=True))
+            return response(capability_document(panel.state, json_lights=True, json_climate=True))
         caps = capability_document(panel.state, readings=True)
         caps["runtime"]["preview_compiled"] = True
         caps["validation"]["read_only_light"] = {"entity":"light.bedroom_corner_light",
@@ -75,6 +75,7 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
         hass.states.async_set("light.white_only", "off", {"friendly_name":"Mirror Light",
             "supported_color_modes":["color_temp"], "min_color_temp_kelvin":2000, "max_color_temp_kelvin":6536})
         hass.states.async_set("light.rgb_only", "off", {"friendly_name":"RGB light", "supported_color_modes":["xy"]})
+    hass.states.async_set("climate.bedroom_ac", "cool", {"friendly_name":"Bedroom AC", "temperature":24})
     unloaded = MockConfigEntry(domain=DOMAIN, title='<img src=x onerror="window.injected=1">',
                                unique_id="unloaded-preview", data={})
     unloaded.add_to_hass(hass)

@@ -231,15 +231,21 @@ def ws_entities(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         return
     compiled_light = None
     json_lights = None
-    if msg["scope"] == "light":
+    if msg["scope"] in ("light", "climate"):
         loaded = _entry(hass, msg["entry_id"])
         snapshot = loaded.runtime_data.data if loaded is not None else None
-        if snapshot is None or not (snapshot.capabilities.runtime_light_source or snapshot.capabilities.validation.json_lights):
+        caps = snapshot.capabilities if snapshot is not None else None
+        if msg["scope"] == "climate":
+            if caps is None or not caps.json_climate:
+                connection.send_error(msg["id"], "unsupported_climate_source", "Runtime climate selection is unavailable")
+                return
+        elif caps is None or not (caps.runtime_light_source or caps.validation.json_lights):
             connection.send_error(msg["id"], "unsupported_light_source", "Runtime light selection is unavailable")
             return
-        json_lights = snapshot.capabilities.validation.json_lights
-        if json_lights is None:
-            compiled_light = asdict(snapshot.capabilities.validation.read_only_light)
+        else:
+            json_lights = caps.validation.json_lights
+            if json_lights is None:
+                compiled_light = asdict(caps.validation.read_only_light)
     connection.send_result(msg["id"], async_catalog(hass, compiled_light=compiled_light, json_lights=json_lights, **{
         key: msg[key] for key in ("scope", "domain", "area_id", "query", "include_inactive", "offset", "limit")}))
 

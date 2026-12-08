@@ -95,6 +95,12 @@ features or enable device writes. See [compatibility](docs/CORE_CONTRACT.md).
 
 ## Development And Tests
 
+Development 0.1.9 adds read-only climate tiles on panels advertising
+`climate-json-readback.v1`. Add the tile to a Room, select a `climate.*`
+entity, and check its temperature unit. The editor uses the HA unit as the
+catalog default. A repeated entity must keep the same unit in each room.
+Only configuration is sent: no power, mode or setpoint commands are added.
+
 Version 0.1.7 can select one read-only RGB/Kelvin light through the
 existing entity picker when the panel advertises `light-runtime-source.v1`.
 The catalog uses the light capabilities and Kelvin bounds from HA. Older
@@ -114,10 +120,10 @@ Use Python >=3.14.2 for HA 2026.11, separately from the firmware ESPHome environ
 ```sh
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
-make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
-make test CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
-make release CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
-make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
+make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
+make test CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
+make release CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
+make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
 ```
 
 The tests use actual HA 2026.11 fixtures, synthetic transport and temporary
@@ -131,7 +137,7 @@ Chromium. The same path is available locally with Node >=20:
 ```sh
 npm ci
 npx playwright install --with-deps chromium
-HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.8-py3-none-any.whl
+HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
 ```
 
 After installing npm dependencies, use this managed-browser mode; the distro

@@ -7,11 +7,12 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
-from custom_components.home_panel.const import DOMAIN
+from custom_components.home_panel.const import CONF_ACCESS_KEY, CONF_URL, DOMAIN
 from custom_components.home_panel.entity_catalog import MAX_AREAS
 from custom_components.home_panel.websocket_api import PREFIX
-from support import DEVICE_ID
+from support import DEVICE_ID, TOKEN, capability_document, response
 
 
 @pytest.fixture
@@ -114,6 +115,34 @@ async def test_offline_light_catalog_needs_negotiated_capability(catalog, panel)
     reply = await query(scope="light")
     assert not reply["success"] and reply["error"]["code"] == "unsupported_light_source"
     assert not panel.calls
+
+
+@pytest.mark.parametrize("compatible", [False, True])
+async def test_climate_catalog_requires_capability_and_uses_ha_unit(hass, catalog, panel, compatible):
+    _, query = catalog
+    device_id = "esp32-efuse-020000000046"
+    panel.state["device_id"] = device_id
+    panel.change = lambda _method, suffix, reply: (
+        response(capability_document(panel.state, readings=True, json_climate=compatible))
+        if suffix == "capabilities" else reply)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=device_id, title="Climate",
+                            data={CONF_URL: "http://panel.test", CONF_ACCESS_KEY: TOKEN})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    hass.states.async_set("climate.ac", "cool", {"friendly_name": "Bedroom AC", "temperature": 70, "secret": "PRIVATE"})
+    hass.states.async_set("sensor.temperature", "71")
+    before = len(panel.calls)
+    answer = await query(entry_id=entry.entry_id, scope="climate")
+    assert answer["success"] == compatible
+    if compatible:
+        items = answer["result"]["items"]
+        assert [row["entity_id"] for row in items] == ["climate.ac"]
+        assert items[0]["defaults"] == {"unit": "\u00b0F"} and "state" not in items[0]
+        assert "PRIVATE" not in json.dumps(answer)
+    else:
+        assert answer["error"]["code"] == "unsupported_climate_source"
+    assert len(panel.calls) == before
 
 
 async def test_unknown_entry_rejected_without_device_io(hass, catalog, panel):
