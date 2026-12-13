@@ -13,6 +13,10 @@ submodules or handwritten copies of those implementations here.
 
 ## Installation
 
+[Version **0.1.9**](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.9)
+adds climate tile editing on panels that advertise
+`climate-json-readback.v1`. See the [0.1.9 release notes](docs/releases/0.1.9.md).
+
 [Version **0.1.8**](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.8)
 supports editing up to four independent read-only lights on System-only
 firmware that advertises `light-json-sources.v1`. Older firmware retains
@@ -48,7 +52,7 @@ this compatibility fix. Upgrade/restart HA, then retry the panel setup.
 
 Requires **Home Assistant 2026.11.0 or newer**. Marketplace installs the ZIP
 attached to a [published release](https://github.com/int0x19/home-panel-ha/releases),
-not a source branch. Select the published version **0.1.8**, not `main`
+not a source branch. Select the published version **0.1.9**, not `main`
 or a commit hash.
 See the [publication and installation checklist](docs/MARKETPLACE.md).
 
@@ -63,12 +67,12 @@ not a Home Assistant access token. Standard ESPHome integration remains in use.
 
 ### Manual Installation
 
-Download [`home-panel-ha.zip`](https://github.com/int0x19/home-panel-ha/releases/download/0.1.8/home-panel-ha.zip)
-from the release. To rebuild the 0.1.8 archive, check out its tag and use
-the Core 0.1.8 wheel built from the revision in that tag's `core-source.json`.
+Download [`home-panel-ha.zip`](https://github.com/int0x19/home-panel-ha/releases/download/0.1.9/home-panel-ha.zip)
+from the release. To rebuild the 0.1.9 archive, check out its tag and use
+the Core 0.1.9 wheel built from the revision in that tag's `core-source.json`.
 
 ```sh
-python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.8-py3-none-any.whl
+python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.9-py3-none-any.whl
 ```
 
 Extract `home-panel-ha.zip` into the Home Assistant configuration directory,
@@ -95,7 +99,7 @@ features or enable device writes. See [compatibility](docs/CORE_CONTRACT.md).
 
 ## Development And Tests
 
-Development 0.1.9 adds read-only climate tiles on panels advertising
+Version 0.1.9 adds climate tile editing on panels advertising
 `climate-json-readback.v1`. Add the tile to a Room, select a `climate.*`
 entity, and check its temperature unit. The editor uses the HA unit as the
 catalog default. A repeated entity must keep the same unit in each room.
