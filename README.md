@@ -13,6 +13,10 @@ submodules or handwritten copies of those implementations here.
 
 ## Installation
 
+[Version **0.1.10**](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.10)
+adds read-only humidifier and smart-plug tile editing on compatible panels.
+See the [0.1.10 release notes](docs/releases/0.1.10.md).
+
 [Version **0.1.9**](https://github.com/int0x19/home-panel-ha/releases/tag/0.1.9)
 adds climate tile editing on panels that advertise
 `climate-json-readback.v1`. See the [0.1.9 release notes](docs/releases/0.1.9.md).
@@ -52,7 +56,7 @@ this compatibility fix. Upgrade/restart HA, then retry the panel setup.
 
 Requires **Home Assistant 2026.11.0 or newer**. Marketplace installs the ZIP
 attached to a [published release](https://github.com/int0x19/home-panel-ha/releases),
-not a source branch. Select the published version **0.1.9**, not `main`
+not a source branch. Select a published version such as **0.1.10**, not `main`
 or a commit hash.
 See the [publication and installation checklist](docs/MARKETPLACE.md).
 
@@ -67,12 +71,12 @@ not a Home Assistant access token. Standard ESPHome integration remains in use.
 
 ### Manual Installation
 
-Download [`home-panel-ha.zip`](https://github.com/int0x19/home-panel-ha/releases/download/0.1.9/home-panel-ha.zip)
-from the release. To rebuild the 0.1.9 archive, check out its tag and use
-the Core 0.1.9 wheel built from the revision in that tag's `core-source.json`.
+Download [`home-panel-ha.zip`](https://github.com/int0x19/home-panel-ha/releases/download/0.1.10/home-panel-ha.zip)
+from the release. To rebuild the 0.1.10 archive, check out its tag and use
+the Core wheel built from the revision in that tag's `core-source.json`.
 
 ```sh
-python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.9-py3-none-any.whl
+python3 tools/build_release.py --wheel /path/to/home_panel_core-0.1.10.dev0-py3-none-any.whl
 ```
 
 Extract `home-panel-ha.zip` into the Home Assistant configuration directory,
