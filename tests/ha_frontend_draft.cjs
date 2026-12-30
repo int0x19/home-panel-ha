@@ -105,5 +105,7 @@ module.exports = async function testDraft(page, output, original) {
   if (process.env.HA_BROWSER_JSON_LIGHTS === '1') await require('./ha_frontend_json_lights.cjs')(page, output);
   else await require('./ha_frontend_light.cjs')(page, output);
   await require('./ha_frontend_climate.cjs')(page, output, process.env.HA_BROWSER_JSON_LIGHTS === '1');
+  assert.equal(await page.locator('#draft-add-humidifier').isVisible(), false);
+  assert.equal(await page.locator('#draft-add-socket').isVisible(), false);
   await page.locator('#tab-original').click();
 };

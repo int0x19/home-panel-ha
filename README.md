@@ -124,10 +124,10 @@ Use Python >=3.14.2 for HA 2026.11, separately from the firmware ESPHome environ
 ```sh
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
-make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
-make test CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
-make release CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
-make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
+make core-install CORE_WHEEL=/path/to/home_panel_core-0.1.10.dev0-py3-none-any.whl
+make test CORE_WHEEL=/path/to/home_panel_core-0.1.10.dev0-py3-none-any.whl
+make release CORE_WHEEL=/path/to/home_panel_core-0.1.10.dev0-py3-none-any.whl
+make marketplace CORE_WHEEL=/path/to/home_panel_core-0.1.10.dev0-py3-none-any.whl
 ```
 
 The tests use actual HA 2026.11 fixtures, synthetic transport and temporary
@@ -141,7 +141,7 @@ Chromium. The same path is available locally with Node >=20:
 ```sh
 npm ci
 npx playwright install --with-deps chromium
-HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.9-py3-none-any.whl
+HA_BROWSER_MANAGED_PLAYWRIGHT=1 make test CORE_WHEEL=/path/to/home_panel_core-0.1.10.dev0-py3-none-any.whl
 ```
 
 After installing npm dependencies, use this managed-browser mode; the distro

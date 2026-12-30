@@ -47,6 +47,16 @@ fs.mkdirSync(output, {recursive:true});
     assert.equal(await page.evaluate(() => window.injected), undefined, 'Names are text, never HTML');
     await select();
     assert.equal(await page.locator('#limit').textContent(), '16384');
+    if (process.env.HA_BROWSER_APPLIANCES_ONLY === '1') {
+      await importSource('active');
+      await page.locator('#tab-editor').click();
+      await require('./ha_frontend_appliances.cjs')(page, output);
+      assert.deepEqual(errors, []);
+      assert.deepEqual(external, []);
+      await page.evaluate(() => harness.close());
+      await context.close();
+      return;
+    }
     for (const source of ['candidate', 'backup', 'active']) {
       await importSource(source);
       assert.equal(await page.evaluate(() => harness.element._original.source), source);

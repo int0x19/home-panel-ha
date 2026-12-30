@@ -49,7 +49,7 @@ def _snapshot(entry: PanelConfigEntry, value: RuntimeSnapshot) -> dict[str, Any]
     """Allowlist fields: never serialize config entry/client/status objects wholesale."""
     state, caps = value.status, value.capabilities
     validation = asdict(caps.validation)
-    for key in ("read_only_light", "json_lights"):
+    for key in ("read_only_light", "json_lights", "json_appliances"):
         if validation.get(key) is None:
             validation.pop(key, None)
     return {
@@ -231,13 +231,17 @@ def ws_entities(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         return
     compiled_light = None
     json_lights = None
-    if msg["scope"] in ("light", "climate"):
+    if msg["scope"] in ("light", "climate", "humidifier", "socket"):
         loaded = _entry(hass, msg["entry_id"])
         snapshot = loaded.runtime_data.data if loaded is not None else None
         caps = snapshot.capabilities if snapshot is not None else None
         if msg["scope"] == "climate":
             if caps is None or not caps.json_climate:
                 connection.send_error(msg["id"], "unsupported_climate_source", "Runtime climate selection is unavailable")
+                return
+        elif msg["scope"] in ("humidifier", "socket"):
+            if caps is None or caps.validation.json_appliances is None:
+                connection.send_error(msg["id"], "unsupported_appliance_source", "Runtime appliance selection is unavailable")
                 return
         elif caps is None or not (caps.runtime_light_source or caps.validation.json_lights):
             connection.send_error(msg["id"], "unsupported_light_source", "Runtime light selection is unavailable")

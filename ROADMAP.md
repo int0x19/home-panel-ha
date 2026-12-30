@@ -1,5 +1,13 @@
 # Home Panel HA Roadmap
 
+Development 0.1.10 reuses the existing entity catalog and guarded draft
+workflow for read-only humidifiers and smart plugs. Add controls appear only
+with `appliance-json-readback.v1`. Humidifier modes and limits are taken from
+HA when available; tank and electrical sensors are opt-in associations.
+Renaming or moving a tile preserves imported extra bindings and reading
+profiles. The physical details and end-to-end Send on ESP32 remain separate
+acceptance steps. There is no household dispatch or release in this stage.
+
 The complete editor/integration backlog moved here from esp32panel at the
 repository split. Device firmware/native renderer acceptance stays in that repo;
 shared model/protocol work belongs to home-panel-core.

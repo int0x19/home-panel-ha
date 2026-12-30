@@ -21,15 +21,20 @@ MANAGED_BROWSER = os.environ.get("HA_BROWSER_MANAGED_PLAYWRIGHT") == "1"
 
 @pytest.mark.skipif(not shutil.which("node") or (not MANAGED_BROWSER and not Path("/usr/bin/chromium").exists()),
                     reason="Node, distro Playwright and Chromium required for browser acceptance")
-@pytest.mark.parametrize("json_lights", [False, True], ids=["legacy", "json-lights"])
-async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, panel, json_lights):
+@pytest.mark.parametrize("profile", ["legacy", "json-lights", "appliances"])
+async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, panel, profile):
     assert await async_setup_component(hass, "frontend", {})
+    json_lights = profile != "legacy"
 
     def light_capability(_method, suffix, result):
         if suffix != "capabilities":
             return result
         if json_lights:
-            return response(capability_document(panel.state, json_lights=True, json_climate=True))
+            caps = capability_document(panel.state, json_lights=True, json_climate=True)
+            if profile == "appliances":
+                caps["features"].append("appliance-json-readback.v1")
+                caps["validation"]["json_appliances"] = {"max_humidifiers":2, "max_sockets":1}
+            return response(caps)
         caps = capability_document(panel.state, readings=True)
         caps["runtime"]["preview_compiled"] = True
         caps["validation"]["read_only_light"] = {"entity":"light.bedroom_corner_light",
@@ -76,6 +81,11 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
             "supported_color_modes":["color_temp"], "min_color_temp_kelvin":2000, "max_color_temp_kelvin":6536})
         hass.states.async_set("light.rgb_only", "off", {"friendly_name":"RGB light", "supported_color_modes":["xy"]})
     hass.states.async_set("climate.bedroom_ac", "cool", {"friendly_name":"Bedroom AC", "temperature":24})
+    hass.states.async_set("humidifier.bedroom", "off", {"friendly_name":"Bedroom humidifier", "min_humidity":30,
+        "max_humidity":60, "available_modes":["Off", "Auto", "Sleep"]})
+    hass.states.async_set("switch.plug", "off", {"friendly_name":"Plug"})
+    hass.states.async_set("sensor.tank", "1", {"friendly_name":"Tank level"})
+    hass.states.async_set("sensor.plug_power", "0", {"friendly_name":"Plug power"})
     unloaded = MockConfigEntry(domain=DOMAIN, title='<img src=x onerror="window.injected=1">',
                                unique_id="unloaded-preview", data={})
     unloaded.add_to_hass(hass)
@@ -90,6 +100,7 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
              "HA_BROWSER_TOKEN": hass_access_token, "HA_BROWSER_ENTRY": entry.entry_id,
              "HA_BROWSER_UNLOADED": unloaded.entry_id,
              "HA_BROWSER_JSON_LIGHTS": "1" if json_lights else "0",
+             "HA_BROWSER_APPLIANCES_ONLY": "1" if profile == "appliances" else "0",
              "PLANT_SETTINGS_DISTRO_PLAYWRIGHT": "0" if MANAGED_BROWSER else "1"},
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
     try:
@@ -100,6 +111,7 @@ async def test_admin_frontend_in_chromium(hass, hass_client, hass_access_token, 
             process.kill()
             await process.wait()
         await hass.async_block_till_done()
+    if profile != "appliances":
+        assert (output / "download.json").read_bytes() == panel.documents["active"]
     assert {path for method, path, *_ in panel.calls if method == "POST"} == {
         "/panel/runtime/api/export", "/panel/runtime/api/validate"}
-    assert (output / "download.json").read_bytes() == panel.documents["active"]

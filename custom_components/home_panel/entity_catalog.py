@@ -7,11 +7,11 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
-from ._core import JsonLightInventory, ProtocolError
+from ._core import JsonLightInventory, ProtocolError, model
 
 ACTION_DOMAINS = ("script", "scene", "button", "input_button")
 CATALOG_DOMAINS = {"action": ACTION_DOMAINS, "sensor": ("sensor",), "status": ("binary_sensor",), "light": ("light",),
-                   "climate": ("climate",)}
+                   "climate": ("climate",), "humidifier": ("humidifier",), "socket": ("switch",)}
 MAX_AREAS = 256
 
 
@@ -40,6 +40,31 @@ def _light_defaults(entity: str, attributes, inventory: JsonLightInventory | Non
     return defaults
 
 
+def _humidifier_defaults(attributes):
+    modes = attributes.get("available_modes")
+    choices, identities = [], {"off"}
+    if isinstance(modes, (list, tuple)):
+        for mode in modes[:32]:
+            if (not isinstance(mode, str) or not mode.strip() or mode.strip().casefold() == "off" or
+                    any(ord(c) < 32 or 127 <= ord(c) <= 159 or 0xD800 <= ord(c) <= 0xDFFF for c in mode) or
+                    len(mode.encode()) > 127):
+                continue
+            identity = model.safe_id(mode)
+            if identity in identities:
+                continue
+            identities.add(identity)
+            choices.append(mode)
+            if len(choices) == 7:
+                break
+    result = {"modes": [{"label": mode, "value": mode} for mode in choices], "card_modes": choices[:3]}
+    lower, upper = attributes.get("min_humidity"), attributes.get("max_humidity")
+    if (type(lower) in (int, float) and type(upper) in (int, float) and
+            0 <= lower < upper <= 100 and int(lower) == lower and int(upper) == upper):
+        lower, upper = int(lower), int(upper)
+        result.update(humidity_min=lower, humidity_max=upper, humidity_step=min(5, upper - lower))
+    return result
+
+
 @callback
 def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "", area_id: str | None = "",
                   query: str = "", include_inactive: bool = False, offset: int = 0,
@@ -61,7 +86,8 @@ def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "
     total = 0
     for entity_id in sorted(entries.keys() | states.keys()):
         entry, state = entries.get(entity_id), states.get(entity_id)
-        if scope == "climate" and not re.fullmatch(r"climate\.[a-z0-9_]{1,119}", entity_id):
+        if scope in ("climate", "humidifier", "socket") and (
+                len(entity_id) > 127 or not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", entity_id)):
             continue
         light_defaults = None
         if scope == "light":
@@ -111,6 +137,8 @@ def async_catalog(hass: HomeAssistant, *, scope: str = "action", domain: str = "
         elif scope == "climate":
             unit = hass.config.units.temperature_unit
             rows[-1]["defaults"] = {"unit": str(unit)} if unit in ("\u00b0C", "\u00b0F") else {}
+        elif scope == "humidifier":
+            rows[-1]["defaults"] = _humidifier_defaults(state.attributes if state else {})
     area_list = sorted(areas.async_list_areas(), key=lambda area: area.id)
     return {"version": 1, "scope": scope + "_entities", "domains": list(CATALOG_DOMAINS[scope]),
             "areas": [{"id": area.id, "name": area.name[:256]} for area in area_list[:MAX_AREAS]],

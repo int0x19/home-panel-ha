@@ -1,4 +1,4 @@
-import {DraftError, editDraft, identity, nextRevision, normalizedDraft, actionCapacity, editableAction, editableReading, editableRoom, roomPlan, assertDraftBudget, supportsReading, readOnlyLight, editableLight, supportsDraftWrite, supportsRuntimeLightSource, lightAddition, lightSourceFits} from './runtime-draft.mjs';
+import {DraftError, editDraft, identity, nextRevision, normalizedDraft, actionCapacity, editableAction, editableReading, editableRoom, roomPlan, assertDraftBudget, supportsReading, readOnlyLight, editableLight, supportsDraftWrite, supportsRuntimeLightSource, lightAddition, lightSourceFits, supportsAppliance, editableAppliance} from './runtime-draft.mjs';
 
 const labels = {
   en: {empty:'No local draft', room:'Room', addRoom:'Add room', up:'Move up', down:'Move down', delete:'Delete',
@@ -7,6 +7,9 @@ const labels = {
     addStatus:'Add binary sensor', unit:'Unit', deviceClass:'Sensor class', group:'Sensor group', groupName:'Group title', ungrouped:'Standalone', newGroup:'New group',
     addLight:'Add read-only light', deleteLight:'Delete light tile?',
     addClimate:'Add read-only climate', deleteClimate:'Delete climate tile?', climate_unit:'Use the same temperature unit for this entity in every room',
+    addHumidifier:'Add humidifier (read-only)', addSocket:'Add smart plug (read-only)', deleteAppliance:'Delete this tile?',
+    waterEntity:'Tank sensor', waterAttribute:'Tank sensor attribute', power:'Power', voltage:'Voltage', current:'Current', energy:'Total energy',
+    appliance_fields:'Invalid device bindings', appliance_limit:'Device limit reached or a repeated tile has different bindings',
     sensor_fields:'Unsupported sensor settings', opaque_sensor:'Sensor is read-only', sensor_page:'Sensors need a Room page',
     binding_limit:'Entity binding limit reached', groupError:'Invalid sensor group', pixels:'px',
     tap:'Tap', hold:'Hold', confirm:'Confirmation', enabled:'Enabled', stop:'Stop control', check:'On ESP32', checkHA:'In HA', hostModel:'HA model',
@@ -44,6 +47,9 @@ const labels = {
     addStatus:'Добавить бинарный датчик', unit:'Единица измерения', deviceClass:'Класс сенсора', group:'Группа сенсоров', groupName:'Название группы', ungrouped:'Отдельная карточка', newGroup:'Новая группа',
     addLight:'Добавить светильник (только чтение)', deleteLight:'Удалить плитку светильника?',
     addClimate:'Добавить кондиционер (только чтение)', deleteClimate:'Удалить плитку кондиционера?', climate_unit:'Укажите одну единицу температуры для этой сущности во всех комнатах',
+    addHumidifier:'Добавить увлажнитель (только чтение)', addSocket:'Добавить умную розетку (только чтение)', deleteAppliance:'Удалить эту плитку?',
+    waterEntity:'Датчик уровня воды', waterAttribute:'Атрибут уровня воды', power:'Мощность', voltage:'Напряжение', current:'Ток', energy:'Энергия',
+    appliance_fields:'Некорректные привязки устройства', appliance_limit:'Достигнут лимит устройств или привязки повторной плитки отличаются',
     sensor_fields:'Неподдерживаемые настройки сенсора', opaque_sensor:'Сенсор доступен только для чтения', sensor_page:'Сенсорам нужна страница комнаты',
     binding_limit:'Достигнут лимит источников данных', groupError:'Некорректная группа сенсоров', pixels:'пкс',
     tap:'Нажатие', hold:'Удержание', confirm:'Подтверждение', enabled:'Включено', stop:'Кнопка остановки', check:'На ESP32', checkHA:'В HA', hostModel:'Модель HA',
@@ -78,7 +84,11 @@ const labels = {
 };
 const icons = {'refresh-cw':'refresh', palette:'palette', power:'power', bell:'bell', moon:'weather-night', sun:'white-balance-sunny',
   house:'home', save:'content-save', fan:'fan', sprout:'sprout'};
-const catalogDomains = {action:['script', 'scene', 'button', 'input_button'], sensor:['sensor'], status:['binary_sensor'], light:['light'], climate:['climate']};
+const catalogDomains = {action:['script', 'scene', 'button', 'input_button'], sensor:['sensor'], status:['binary_sensor'],
+  light:['light'], climate:['climate'], humidifier:['humidifier'], socket:['switch']};
+const appliances = {humidifier:['addHumidifier', 'air-humidifier'], socket:['addSocket', 'power-socket-eu']};
+const socketMetrics = {power:['W', 1], voltage:['V', 1], current:['A', 2], energy:['kWh', 3]};
+const metricFields = ['water', ...Object.keys(socketMetrics)];
 
 class HomePanelDraft extends HTMLElement {
   constructor() {
@@ -140,7 +150,9 @@ class HomePanelDraft extends HTMLElement {
           <label><span data-label="kind"></span><select id="draft-room-kind"><option value="room" data-label="normal"></option><option value="actions" data-label="actions"></option></select></label>
           <div class="draft-toolbar"><button id="draft-update-room" type="submit" data-label="update"></button><button id="draft-cancel-room" type="button" data-label="cancel"></button><span id="draft-room-id" class="muted"></span></div>
         </form>
-        <div class="draft-toolbar"><h2 data-label="widgets"></h2><span id="draft-fit" class="muted"></span><button id="draft-add-action" class="icon" data-tool="addAction"><ha-icon icon="mdi:gesture-tap-button">+</ha-icon></button><button id="draft-add-sensor" class="icon" data-tool="addSensor"><ha-icon icon="mdi:thermometer-plus">+</ha-icon></button><button id="draft-add-status" class="icon" data-tool="addStatus"><ha-icon icon="mdi:circle-half-full">+</ha-icon></button><button id="draft-add-light" class="icon" data-tool="addLight" hidden><ha-icon icon="mdi:lightbulb-plus-outline">+</ha-icon></button><button id="draft-add-climate" class="icon" data-tool="addClimate" hidden><ha-icon icon="mdi:air-conditioner">+</ha-icon></button></div>
+        <div class="draft-toolbar"><h2 data-label="widgets"></h2><span id="draft-fit" class="muted"></span><button id="draft-add-action" class="icon" data-tool="addAction"><ha-icon icon="mdi:gesture-tap-button">+</ha-icon></button><button id="draft-add-sensor" class="icon" data-tool="addSensor"><ha-icon icon="mdi:thermometer-plus">+</ha-icon></button><button id="draft-add-status" class="icon" data-tool="addStatus"><ha-icon icon="mdi:circle-half-full">+</ha-icon></button><button id="draft-add-light" class="icon" data-tool="addLight" hidden><ha-icon icon="mdi:lightbulb-plus-outline">+</ha-icon></button><button id="draft-add-climate" class="icon" data-tool="addClimate" hidden><ha-icon icon="mdi:air-conditioner">+</ha-icon></button>
+          ${Object.entries(appliances).map(([kind, [label, icon]]) => `<button id="draft-add-${kind}" class="icon" data-tool="${label}" hidden><ha-icon icon="mdi:${icon}">+</ha-icon></button>`).join('')}
+        </div>
         <div id="draft-widgets"></div>
         <form id="draft-action-form" class="draft-fields" hidden>
           <label><span data-label="name"></span><input id="draft-action-name" required maxlength="256" autocomplete="off"></label>
@@ -168,6 +180,14 @@ class HomePanelDraft extends HTMLElement {
           <div class="entity-field"><label><span data-label="entity"></span><input id="draft-light-entity" readonly></label><button id="draft-choose-light" type="button" class="icon" data-tool="chooseEntity" hidden><ha-icon icon="mdi:magnify">&#9906;</ha-icon></button></div>
           <label><span data-label="destination"></span><select id="draft-light-target"></select></label>
           <div class="draft-toolbar"><button type="submit" id="draft-update-light" class="primary" data-label="update"></button><button type="button" id="draft-cancel-light" data-label="cancel"></button></div>
+        </form>
+        <form id="draft-appliance-form" class="draft-fields" hidden>
+          <label><span data-label="name"></span><input id="draft-appliance-name" required maxlength="256" autocomplete="off"></label>
+          <div class="entity-field"><label><span data-label="entity"></span><input id="draft-appliance-entity" readonly></label><button id="draft-choose-appliance" type="button" class="icon" data-tool="chooseEntity"><ha-icon icon="mdi:magnify">&#9906;</ha-icon></button></div>
+          <label><span data-label="destination"></span><select id="draft-appliance-target"></select></label>
+          ${metricFields.map(key => `<div class="entity-field" id="draft-appliance-${key}-field"><label><span data-label="${key === 'water' ? 'waterEntity' : key}"></span><input id="draft-appliance-${key}" maxlength="127" autocomplete="off" spellcheck="false"></label><button id="draft-choose-${key}" type="button" class="icon" data-tool="chooseEntity"><ha-icon icon="mdi:magnify">&#9906;</ha-icon></button></div>`).join('')}
+          <label id="draft-appliance-water-attribute-field"><span data-label="waterAttribute"></span><input id="draft-appliance-water-attribute" maxlength="128" autocomplete="off"></label>
+          <div class="draft-toolbar"><button type="submit" id="draft-update-appliance" class="primary" data-label="update"></button><button type="button" id="draft-cancel-appliance" data-label="cancel"></button></div>
         </form>
       </section>
       <dialog id="entity-picker" aria-labelledby="entity-picker-title">
@@ -208,6 +228,11 @@ class HomePanelDraft extends HTMLElement {
     this.$('draft-add-status').onclick = () => this._openSensor(null, 'status');
     this.$('draft-add-climate').onclick = () => this._openSensor(null, 'climate');
     this.$('draft-add-light').onclick = () => this._openLight(null);
+    for (const kind of Object.keys(appliances)) this.$('draft-add-' + kind).onclick = () => this._openAppliance(null, kind);
+    this.$('draft-choose-appliance').onclick = () => this._openEntities(this._editingKind);
+    for (const key of metricFields) this.$('draft-choose-' + key).onclick = () => this._openEntities('sensor', key);
+    this.$('draft-cancel-appliance').onclick = () => { if (this._canLeave()) { this._editing = null; this._fields = false; this._render(); } };
+    this.$('draft-appliance-form').onsubmit = event => { event.preventDefault(); this._submitAppliance(); };
     this.$('draft-choose-light').onclick = () => this._openEntities('light');
     this.$('draft-cancel-light').onclick = () => { if (this._canLeave()) { this._editing = null; this._fields = false; this._render(); } };
     this.$('draft-light-form').onsubmit = event => {
@@ -243,7 +268,7 @@ class HomePanelDraft extends HTMLElement {
       if (settings.entity.startsWith('script.') && this.$('draft-stop').checked) settings.allow_stop = true;
       this._edit({type:'put_action', room:this._room, previous:this._editing || null, id:identity('action'), target:this.$('draft-target').value, settings});
     };
-    for (const form of ['draft-room-form', 'draft-action-form', 'draft-sensor-form', 'draft-light-form']) this.$(form).oninput = () => { this._fields = true; this._controls(); };
+    for (const form of ['draft-room-form', 'draft-action-form', 'draft-sensor-form', 'draft-light-form', 'draft-appliance-form']) this.$(form).oninput = () => { this._fields = true; this._controls(); };
     this.$('draft-entity').onchange = () => {
       const state = this._entityStates?.[this.$('draft-entity').value];
       if (!this.$('draft-action-name').value && state) this.$('draft-action-name').value = state.attributes.friendly_name || state.entity_id;
@@ -461,7 +486,7 @@ class HomePanelDraft extends HTMLElement {
       this._version++; this._unsaved = true; this._validationFresh = false; this._error = ''; this._fields = false; this._editing = null;
       if (selectLast) this._room = this._draft.rooms.at(-1).id;
       if (!this._draft.rooms.some(r => r.id === this._room)) this._room = this._draft.rooms[0].id;
-      if (['put_action', 'put_sensor', 'put_status', 'put_light'].includes(operation.type)) this._room = operation.target;
+      if (operation.type.startsWith('put_')) this._room = operation.target;
       this._render(); this._notify();
     } catch (error) { this._error = error.code || 'failed'; this._controls(); }
   }
@@ -481,27 +506,30 @@ class HomePanelDraft extends HTMLElement {
       const row = document.createElement('div'); row.className = 'draft-widget'; row.dataset.widgetId = widget.id;
       const edit = document.createElement('button'), name = document.createElement('strong'), entity = document.createElement('small'), glyph = document.createElement('ha-icon');
       const known = editableRoom(room, this._caps), light = known && editableLight(widget, this._caps);
-      const reading = known && editableReading(widget, this._caps), supported = light || reading || editableAction(widget, this._caps);
-      const type = light || reading ? widget.type : 'action';
+      const reading = known && editableReading(widget, this._caps), appliance = known && editableAppliance(widget, this._caps);
+      const supported = light || reading || appliance || editableAction(widget, this._caps);
+      const type = light || reading || appliance ? widget.type : 'action';
       edit.type = 'button'; edit.className = 'draft-widget-main'; edit.disabled = !supported;
-      glyph.setAttribute('icon', 'mdi:' + (light ? 'lightbulb-outline' : type === 'climate' ? 'air-conditioner' : type === 'status' ? 'circle-half-full' : reading ?
+      glyph.setAttribute('icon', 'mdi:' + (appliance ? appliances[type][1] : light ? 'lightbulb-outline' : type === 'climate' ? 'air-conditioner' : type === 'status' ? 'circle-half-full' : reading ?
         widget.settings.device_class === 'humidity' ? 'water-percent' : 'thermometer' : supported ? icons[widget.settings.icon] || 'gesture-tap-button' : 'lock-outline'));
       glyph.textContent = supported ? '\u25c7' : '\u2014';
       name.textContent = widget.settings.name; entity.textContent = [widget.settings.entity || widget.type, reading && widget.settings.group &&
         (Object.hasOwn(room.groups, widget.settings.group) && room.groups[widget.settings.group].name || widget.settings.group)].filter(Boolean).join(' \u00b7 ');
       const text = document.createElement('span'); text.append(name, entity); edit.append(glyph, text);
-      edit.onclick = () => light ? this._openLight(widget.id) : reading ? this._openSensor(widget.id, type) : this._openAction(widget.id);
+      edit.onclick = () => appliance ? this._openAppliance(widget.id, type) : light ? this._openLight(widget.id) :
+        reading ? this._openSensor(widget.id, type) : this._openAction(widget.id);
       const tools = document.createElement('div'); tools.className = 'draft-widget-tools';
       for (const [offset, glyph, label] of [[-1, 'arrow-up', 'up'], [1, 'arrow-down', 'down']]) {
         const button = this._button(glyph, label, () => this._edit({type:'move_' + type, room:room.id, id:widget.id, offset}));
         button.dataset.blocked = String(!supported || index + offset < 0 || index + offset >= room.widgets.length); tools.append(button);
       }
-      const remove = this._button('trash-can-outline', 'delete', () => { if (confirm(this.t(light ? 'deleteLight' : type === 'climate' ? 'deleteClimate' : reading ? 'deleteSensor' : 'deleteAction'))) this._edit({type:'delete_' + type, room:room.id, id:widget.id}); });
+      const remove = this._button('trash-can-outline', 'delete', () => { if (confirm(this.t(appliance ? 'deleteAppliance' : light ? 'deleteLight' : type === 'climate' ? 'deleteClimate' : reading ? 'deleteSensor' : 'deleteAction'))) this._edit({type:'delete_' + type, room:room.id, id:widget.id}); });
       remove.dataset.blocked = String(!supported); tools.append(remove); row.append(edit, tools); return row;
     }));
     this.$('draft-action-form').hidden = this._editing === null || this._editingKind !== 'action';
     this.$('draft-sensor-form').hidden = this._editing === null || !['sensor', 'status', 'climate'].includes(this._editingKind);
     this.$('draft-light-form').hidden = this._editing === null || this._editingKind !== 'light';
+    this.$('draft-appliance-form').hidden = this._editing === null || !Object.hasOwn(appliances, this._editingKind);
     this._controls();
   }
   _openAction(id) {
@@ -578,6 +606,67 @@ class HomePanelDraft extends HTMLElement {
     const previous = this._draft.rooms.find(r => r.id === this._room)?.widgets.find(w => w.id === this._editing);
     return lightSourceFits(this._draft, this._caps, target, source, previous);
   }
+  _openAppliance(id, kind) {
+    if (!this._canLeave() || !this._draft || this._capsChanged() || !supportsAppliance(kind, this._caps)) return;
+    const room = this._draft.rooms.find(r => r.id === this._room);
+    if (!editableRoom(room, this._caps) || room.kind === 'actions') return;
+    const widget = id ? room.widgets.find(w => w.id === id) : null;
+    if (id && !editableAppliance(widget, this._caps)) return;
+    this._editing = id || ''; this._editingKind = kind; this._fields = false;
+    this.$('draft-appliance-name').value = widget?.settings.name || '';
+    this.$('draft-appliance-entity').value = widget?.settings.entity || '';
+    this.$('draft-appliance-target').replaceChildren(...this._draft.rooms
+      .filter(r => r.kind !== 'actions' && editableRoom(r, this._caps)).map(r => new Option(r.name, r.id)));
+    this.$('draft-appliance-target').value = room.id;
+    this._applianceFields(widget?.settings[kind] ?? null);
+    for (const form of ['action', 'sensor', 'light']) this.$('draft-' + form + '-form').hidden = true;
+    this.$('draft-appliance-form').hidden = false;
+    this._controls(); this.$('draft-appliance-name').focus();
+  }
+  _applianceFields(profile) {
+    const humidifier = this._editingKind === 'humidifier';
+    this._applianceProfile = profile;
+    for (const key of metricFields) {
+      this.$('draft-appliance-' + key + '-field').hidden = humidifier !== (key === 'water');
+      this.$('draft-appliance-' + key).value = (key === 'water' ? profile?.water_entity : profile?.[key]?.entity) || '';
+    }
+    this.$('draft-appliance-water-attribute-field').hidden = !humidifier;
+    this.$('draft-appliance-water-attribute').value = profile?.water_attribute || '';
+  }
+  _selectAppliance(item) {
+    const input = this.$('draft-appliance-entity'), kind = this._editingKind;
+    if (input.value === item.entity_id) return;
+    const repeated = this._draft.rooms.flatMap(room => room.widgets).find(w => w.type === kind && w.settings.entity === item.entity_id);
+    input.value = item.entity_id;
+    if (!this.$('draft-appliance-name').value.trim()) this.$('draft-appliance-name').value = item.name;
+    this._applianceFields(repeated ? repeated.settings[kind] ?? null : kind === 'humidifier' ? item.defaults || null : null);
+  }
+  _submitAppliance() {
+    const kind = this._editingKind;
+    if (!supportsAppliance(kind, this._caps) || this._editing === null) return;
+    const input = key => this.$('draft-appliance-' + key).value.trim();
+    const settings = {name:input('name'), entity:input('entity')};
+    const profile = structuredClone(this._applianceProfile ?? {});
+    if (kind === 'humidifier') {
+      for (const [key, field] of [['water_entity', 'water'], ['water_attribute', 'water-attribute']]) {
+        const value = input(field);
+        if (value !== (profile[key] || '')) {
+          if (value) profile[key] = value; else delete profile[key];
+        }
+      }
+      if (Object.keys(profile).length && !Object.hasOwn(profile, 'modes')) profile.modes = [];
+    } else {
+      settings.widget = 'socket';
+      for (const [key, [unit, precision]] of Object.entries(socketMetrics)) {
+        const entity = input(key), previous = profile[key];
+        if (!entity) delete profile[key];
+        else if (entity !== previous?.entity) profile[key] = {entity, kind:'numeric', name:this.t(key), unit, precision, scale:'1'};
+      }
+    }
+    if (this._applianceProfile !== null || Object.keys(profile).length) settings[kind] = profile;
+    this._edit({type:'put_' + kind, room:this._room, previous:this._editing || null, id:identity(kind),
+      target:this.$('draft-appliance-target').value, settings});
+  }
   _sensorGroups(selected) {
     const room = this._draft.rooms.find(r => r.id === this.$('draft-sensor-target').value);
     const source = this._draft.rooms.find(r => r.id === this._room);
@@ -604,11 +693,13 @@ class HomePanelDraft extends HTMLElement {
           !/[\x00-\x1f\x7f-\x9f]/.test(value) && new TextEncoder().encode(value).length <= this._caps.limits.string_bytes) this.$('draft-sensor-' + field).value = value;
     }
   }
-  _openEntities(kind) {
+  _openEntities(kind, binding = '') {
     if (!this._context.storageOnline || this._context.busy || this._editing === null || this._capsChanged()) return;
     if (kind === 'light' && (!supportsRuntimeLightSource(this._caps) || this._editingKind !== 'light')) return;
     if (kind === 'climate' && (!supportsReading(kind, this._caps) || this._editingKind !== kind)) return;
+    if (Object.hasOwn(appliances, kind) && (!supportsAppliance(kind, this._caps) || this._editingKind !== kind)) return;
     this._entityKind = kind;
+    this._applianceBinding = binding;
     this._catalog = null; this._catalogError = false;
     this.$('entity-query').value = '';
     this.$('entity-domain').replaceChildren(new Option(this.t('all'), ''), ...catalogDomains[kind].map(d => new Option(d, d)));
@@ -622,7 +713,8 @@ class HomePanelDraft extends HTMLElement {
     if (this.$('entity-picker').open) {
       this.$('entity-picker').close();
       if (this.isConnected) this.$(this._entityKind === 'action' ? 'draft-choose-entity' :
-        this._entityKind === 'light' ? 'draft-choose-light' : 'draft-choose-sensor').focus();
+        this._entityKind === 'light' ? 'draft-choose-light' : this._applianceBinding ? 'draft-choose-' + this._applianceBinding :
+        Object.hasOwn(appliances, this._entityKind) ? 'draft-choose-appliance' : 'draft-choose-sensor').focus();
     }
   }
   _searchEntities(offset = 0) {
@@ -648,7 +740,7 @@ class HomePanelDraft extends HTMLElement {
       const button = document.createElement('button'), text = document.createElement('span'), name = document.createElement('strong'),
         description = document.createElement('small'), icon = document.createElement('ha-icon');
       button.type = 'button'; button.className = 'entity-result'; button.dataset.entity = item.entity_id;
-      icon.setAttribute('icon', 'mdi:' + ({script:'script-text-outline', scene:'palette-outline', button:'gesture-tap-button', input_button:'gesture-tap-button', sensor:'thermometer', binary_sensor:'circle-half-full', light:'lightbulb-outline', climate:'air-conditioner'}[item.domain]));
+      icon.setAttribute('icon', 'mdi:' + ({script:'script-text-outline', scene:'palette-outline', button:'gesture-tap-button', input_button:'gesture-tap-button', sensor:'thermometer', binary_sensor:'circle-half-full', light:'lightbulb-outline', climate:'air-conditioner', humidifier:'air-humidifier', switch:'power-socket-eu'}[item.domain]));
       icon.textContent = '\u25c7'; name.textContent = item.name;
       description.textContent = [item.entity_id, item.area_name, item.disabled && this.t('disabled'), item.hidden && this.t('hidden'),
         item.availability !== 'available' && this.t({missing:'missingState', unavailable:'unavailable', unknown:'unknown'}[item.availability])].filter(Boolean).join(' \u00b7 ');
@@ -667,6 +759,10 @@ class HomePanelDraft extends HTMLElement {
           if (!input.value.trim() || (!this._editing && input.value === previousDefault)) input.value = item.name;
           this._lightSource = source;
           this.$('draft-light-entity').value = source.entity;
+        } else if (this._applianceBinding) {
+          this.$('draft-appliance-' + this._applianceBinding).value = item.entity_id;
+        } else if (Object.hasOwn(appliances, this._entityKind)) {
+          this._selectAppliance(item);
         } else if (this._entityKind !== 'action') {
           this.$('draft-sensor-entity').value = item.entity_id;
           if (this._entityKind === 'climate' && ['\u00b0C', '\u00b0F'].includes(defaults.unit))
@@ -717,7 +813,7 @@ class HomePanelDraft extends HTMLElement {
     if (!this._draft) return;
     const room = this._draft.rooms.find(r => r.id === this._room), index = this._draft.rooms.indexOf(room);
     const cap = actionCapacity(this._draft);
-    const opaque = !editableRoom(room, this._caps), readings = room.widgets.some(w => ['sensor', 'status', 'light', 'climate'].includes(w.type));
+    const opaque = !editableRoom(room, this._caps), readings = room.widgets.some(w => w.type !== 'action');
     const plan = roomPlan(this._draft, room, this._caps);
     this.$('draft-base').textContent = `${this.t('local')} r${this._draft.revision} \u00b7 ${this._base.source} r${this._base.revision}` + (this._restoredGeneration ? ` \u00b7 ${this.t('history')} v${this._restoredGeneration}` : '');
     this.$('draft-fit').textContent = opaque ? this.t('readOnly') : readings ? `${plan.height} / ${plan.available} ${this.t('pixels')}` : `${room.widgets.length} / ${cap} ${this.t('tiles')} \u00b7 ${plan.pages} ${this.t('pages')}`;
@@ -746,6 +842,13 @@ class HomePanelDraft extends HTMLElement {
       this.$('draft-add-' + kind).hidden = kind !== 'sensor' && !supportsReading(kind, this._caps);
       this.$('draft-add-' + kind).disabled ||= opaque || room.kind === 'actions' || !supportsReading(kind, this._caps) || full;
     }
+    for (const kind of Object.keys(appliances)) {
+      const button = this.$('draft-add-' + kind);
+      button.hidden = !supportsAppliance(kind, this._caps);
+      button.disabled = blocked || this._fields || formOpen || this._capsChanged() || full || opaque ||
+        room.kind === 'actions' || !this._context.storageOnline;
+    }
+    this.$('draft-appliance-form').hidden = !formOpen || !Object.hasOwn(appliances, this._editingKind);
     const light = readOnlyLight(this._caps) || supportsRuntimeLightSource(this._caps), addLight = this.$('draft-add-light');
     const addition = !opaque && light ? lightAddition(this._draft, room, this._caps) : null;
     addLight.hidden = !light;
@@ -758,7 +861,7 @@ class HomePanelDraft extends HTMLElement {
       const widget = room.widgets.find(w => w.id === button.parentElement.dataset.widgetId);
       button.disabled = blocked || this._fields || formOpen || this._capsChanged() || button.dataset.blocked === 'true' ||
         (button.classList.contains('draft-widget-main') && !editableAction(widget, this._caps) &&
-          !(!opaque && (editableReading(widget, this._caps) || editableLight(widget, this._caps))));
+          !(!opaque && (editableReading(widget, this._caps) || editableLight(widget, this._caps) || editableAppliance(widget, this._caps))));
     }
     this.$('draft-check').disabled = blocked || this._fields || formOpen || !this._context.canValidate || this._capsChanged();
     this.$('draft-send').disabled = !this._canSend();
@@ -773,6 +876,9 @@ class HomePanelDraft extends HTMLElement {
     this.$('draft-choose-light').hidden = !supportsRuntimeLightSource(this._caps);
     this.$('draft-choose-light').disabled = blocked || !this._context.storageOnline || this._capsChanged();
     this.$('draft-choose-sensor').disabled = blocked || !this._context.storageOnline || this._capsChanged();
+    this.$('draft-update-appliance').disabled = blocked || this._capsChanged() || !this.$('draft-appliance-entity').value;
+    for (const key of ['appliance', ...metricFields])
+      this.$('draft-choose-' + key).disabled = blocked || !this._context.storageOnline || this._capsChanged();
     this.$('draft-sensor-group').disabled = blocked || this._capsChanged() || !this._caps.features.includes('sensor-groups.v1');
     this.$('draft-choose-entity').disabled = blocked || !this._context.storageOnline || this._capsChanged();
     this._renderHistory();

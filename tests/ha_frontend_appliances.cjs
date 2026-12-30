@@ -1,0 +1,56 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+module.exports = async function testAppliances(page, output) {
+  await page.evaluate(() => {
+    const panel = harness.element;
+    panel.$('draft-editor').begin(panel._original, panel._status.capabilities, 90);
+  });
+  await page.locator('#draft-room').selectOption('room');
+  const addHumidifier = page.locator('#draft-add-humidifier'), addSocket = page.locator('#draft-add-socket');
+  assert.equal(await addHumidifier.isVisible(), true);
+  assert.equal(await addSocket.isVisible(), true);
+  const draft = () => page.evaluate(() => harness.element.$('draft-editor').document);
+  await page.setViewportSize({width:320, height:900});
+  await addHumidifier.click();
+  await page.locator('#draft-choose-appliance').click();
+  await page.locator('[data-entity="humidifier.bedroom"]').click();
+  await page.locator('#draft-choose-water').click();
+  await page.locator('[data-entity="sensor.tank"]').click();
+  await page.locator('#draft-appliance-water-attribute').fill('level');
+  assert.equal(await page.locator('#draft-appliance-power').isVisible(), false);
+  await page.locator('#draft-update-appliance').click();
+  const hum = (await draft()).rooms[0].widgets.at(-1);
+  assert.equal(hum.type, 'humidifier');
+  assert.equal(hum.settings.humidifier.water_entity, 'sensor.tank');
+  assert.equal(hum.settings.humidifier.water_attribute, 'level');
+  assert.deepEqual(hum.settings.humidifier.card_modes, ['Auto', 'Sleep']);
+  await addSocket.click();
+  await page.locator('#draft-choose-appliance').click();
+  await page.locator('[data-entity="switch.plug"]').click();
+  await page.locator('#draft-choose-power').click();
+  await page.locator('[data-entity="sensor.plug_power"]').click();
+  assert.equal(await page.locator('#draft-appliance-water').isVisible(), false);
+  const form = page.locator('#draft-appliance-form');
+  assert.equal(await form.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+  await form.screenshot({path:path.join(output, 'draft-socket-320.png')});
+  await page.locator('#draft-update-appliance').click();
+  const plug = (await draft()).rooms[0].widgets.at(-1);
+  assert.equal(plug.type, 'socket');
+  assert.deepEqual(plug.settings.socket.power, {entity:'sensor.plug_power', name:'Power', kind:'numeric',
+    scale:'1', precision:1, unit:'W'});
+  await page.setViewportSize({width:1280, height:900});
+  await page.locator('[data-widget-id="' + plug.id + '"] .draft-widget-main').click();
+  await form.screenshot({path:path.join(output, 'draft-socket-1280.png')});
+  await page.locator('#draft-appliance-target').selectOption('empty');
+  await page.locator('#draft-appliance-name').fill('Desk plug');
+  await page.locator('#draft-update-appliance').click();
+  const moved = (await draft()).rooms.find(r => r.id === 'empty').widgets[0];
+  assert.deepEqual(moved, {...plug, settings:{...plug.settings, name:'Desk plug'}});
+  await page.locator('#draft-model-check').click();
+  await page.waitForFunction(() => !harness.element._busy);
+  assert.match(await page.locator('#draft-model-status').textContent(), /Valid model/);
+  await page.locator('#draft-check').click();
+  await page.waitForFunction(() => !harness.element._busy);
+  assert.match(await page.locator('#draft-status').textContent(), /Valid model/);
+};

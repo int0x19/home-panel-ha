@@ -187,6 +187,50 @@ async def test_json_light_catalog_and_four_source_send(ws, entry, panel, hass):
     assert sent["success"] and panel.documents["candidate"] == checked["candidate_document"].encode()
     assert not sent["result"]["candidate"]["applied"] and not any(path.endswith("/apply") for _, path, *_ in panel.calls)
 
+async def test_appliance_catalog_and_guarded_send(ws, entry, panel, hass):
+    hass.states.async_set("humidifier.test", "off", {"min_humidity":30, "max_humidity":60,
+        "available_modes":["Off", "Auto", "Sleep", "Auto"], "not_editor_data":"private"})
+    hass.states.async_set("switch.test_plug", "off", {"friendly_name":"Test plug"})
+    for scope in ("humidifier", "socket"):
+        reply = await command(ws, entry, "entities", scope=scope)
+        assert reply["error"]["code"] == "unsupported_appliance_source"
+
+    def capabilities(_method, suffix, result):
+        if suffix != "capabilities":
+            return result
+        caps = capability_document(panel.state, readings=True)
+        caps["runtime"]["preview_compiled"] = True
+        caps["features"].append("appliance-json-readback.v1")
+        caps["validation"]["json_appliances"] = {"max_humidifiers":2, "max_sockets":1}
+        return response(caps)
+
+    panel.change = capabilities
+    imported = (await command(ws, entry, "import", source="active"))["result"]
+    assert imported["capabilities"]["validation"]["json_appliances"] == {"max_humidifiers":2, "max_sockets":1}
+    count = len(panel.calls)
+    humidifier = (await command(ws, entry, "entities", scope="humidifier"))["result"]["items"][0]
+    plug = (await command(ws, entry, "entities", scope="socket"))["result"]["items"][0]
+    assert len(panel.calls) == count and "not_editor_data" not in humidifier
+    assert humidifier["defaults"] == {"humidity_min":30, "humidity_max":60, "humidity_step":5,
+        "modes":[{"label":mode, "value":mode} for mode in ("Auto", "Sleep")], "card_modes":["Auto", "Sleep"]}
+    doc = json.loads(imported["document"])
+    doc["revision"] += 1
+    doc["requires"] = sorted({*doc["requires"], "widget.humidifier", "widget.socket"})
+    doc["rooms"][0]["widgets"].extend([
+        {"id":"humidifier", "type":"humidifier", "settings":{"entity":humidifier["entity_id"], "name":"Humidifier",
+            "humidifier":{**humidifier["defaults"], "water_entity":"sensor.tank", "water_attribute":"level"}}},
+        {"id":"plug", "type":"socket", "settings":{"entity":plug["entity_id"], "name":"Plug", "widget":"socket",
+            "socket":{"power":{"entity":"sensor.power", "kind":"numeric", "name":"Power", "scale":"1",
+                               "precision":1, "unit":"W"}}}},
+    ])
+    token = imported["import_id"]
+    checked = (await command(ws, entry, "validate", document=json.dumps(doc), import_id=token))["result"]
+    assert checked["validation"]["valid"]
+    sent = await command(ws, entry, "send", document=checked["candidate_document"], import_id=token)
+    assert sent["success"] and panel.documents["candidate"] == checked["candidate_document"].encode()
+    assert not sent["result"]["candidate"]["applied"] and not any(path.endswith("/apply") for _, path, *_ in panel.calls)
+
+
 async def test_second_tab_import_invalidates_previous_baseline(ws, entry, panel, connect_ws):
     token, document = await prepare(ws, entry)
     other = await connect_ws()
